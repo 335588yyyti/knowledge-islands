@@ -528,7 +528,7 @@ try {
     await wrong(); assert.match(await fb(), /提醒你：金幣和精熟都照第一次作答算/); await finishQ(); await next();  // 第 2 題錯 → 提醒
     await wrong();                                                      // 提醒後又很快答錯 → 關掉
     let f = await fb();
-    assert.match(f, /不給提示、不公布答案/); assert.doesNotMatch(f, /再想一次|正確答案/);
+    assert.match(f, /提示和答案先暫停/); assert.doesNotMatch(f, /3 秒|3 題/, '不說出機制'); assert.doesNotMatch(f, /再想一次|正確答案/);
     await p.waitForSelector('#bNext:not(.hidden)'); await next();
     // 想過才作答（超過 3 秒，素養題 5 秒）3 題 → 恢復
     for (let i = 0; i < 3; i++) {
@@ -549,6 +549,23 @@ try {
     }
     const st = (await call('tDashboard', PW, 'DEMO')).ok.students.find(x => x.seat === 2);
     assert.equal(st.hintLocks, 1, '後台看得到今天被關提示 1 次');
+  });
+  await step('打開徽章牆才檢查：達成的當場發，沒拿到的點開看進度條', async () => {
+    const c = { code: 'DEMO', seat: 3, pin: '3333' };
+    const st0 = (await call('studentLogin', c)).ok;
+    const target = [['star10', 10], ['star50', 50], ['star100', 100], ['star300', 300]].find(([id]) => !st0.badges.includes(id));
+    // 不經過登入、答題，直接把星星改到夠：要打開徽章牆才會發
+    execSync(`npx wrangler d1 execute DB --local --persist-to ${dir} --command "UPDATE students SET stars = ${target[1]}, total = total + 1 WHERE class_code = 'DEMO' AND seat = 3"`, { stdio: 'ignore' });
+    const r = (await call('checkBadges', c)).ok;
+    assert.ok(r.fresh.some(b => b.id === target[0]) && r.badges.includes(target[0]), '打開徽章牆時發給他');
+    assert.equal((await call('checkBadges', c)).ok.fresh.length, 0, '只發一次');
+    assert.ok(Array.isArray(r.prog.explorer5) && r.prog.explorer5[1] === 5, '延伸冒險有進度');
+    const p = await page('/?c=DEMO');
+    await p.fill('#iSeat', '3'); await p.fill('#iPin', '3333'); await p.click('#bLogin'); await p.waitForSelector('#vMap:not(.hidden)'); await closeNews(p);
+    await p.click('#bBadges'); await p.waitForFunction(() => state.badgeProg);
+    await p.click('.bcard[data-series="explorer"]');
+    assert.match(await p.textContent('.bpop'), /目前 \d+ \/ 5 個延伸冒險/);
+    assert.ok(await p.$('.bpop .pbar'), '有進度條');
   });
   await step('圖片題：上傳、顯示在題目上方', async () => {
     // 產生一張 300x200 的 PNG 檔，從編輯器上傳

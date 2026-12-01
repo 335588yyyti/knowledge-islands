@@ -868,8 +868,41 @@ async function awardBadges(ctx, cls, s, st, ev) {
   SUBJECTS.forEach(sj => { const us = subj(sj); cond['isle_' + sj] = us.length >= 2 && us.every(u => u.level === MASTER); });
   const fresh = BADGES.filter(b => cond[b.id] && !have.has(b.id));
   if (fresh.length) await ctx.batch(fresh.map(b => ctx.stmt('INSERT OR IGNORE INTO badges (class_code, seat, badge, day) VALUES (?,?,?,?)', cls.code, s.seat, b.id, today())));
+  if (ev.prog) {
+    // 進度（還沒拿到的徽章點開時顯示）：[目前, 需要, 單位]
+    const P = {}, add = (ids, cur, unit) => ids.forEach(([id, need]) => { P[id] = [Math.min(cur, need), need, unit]; });
+    add([['star10', 10], ['star50', 50], ['star100', 100], ['star300', 300], ['star500', 500]], s.stars, '顆星星');
+    add([['streak3', 3], ['streak7', 7], ['streak14', 14], ['streak30', 30], ['streak60', 60]], liveStreak(s), '天連續拿到今日印章');
+    add([['focus3', 3], ['focus10', 10], ['focus30', 30]], s.focus_days || 0, '天完成國數雙修');
+    add([['days10', 10], ['days30', 30], ['days60', 60], ['days100', 100]], s.stamps, '個今日印章');
+    add([['master1', 1], ['master5', 5], ['master10', 10], ['master20', 20], ['master30', 30], ['master50', 50]], mastered, '個單元精熟');
+    add([['longmem1', 1], ['longmem10', 10], ['longmem30', 30]], s.longmem, '題');
+    add([['rescue10', 10], ['rescue50', 50], ['rescue100', 100], ['rescue200', 200]], s.rescued, '題錯題救回來');
+    add([['reader10', 10], ['reader30', 30], ['reader60', 60]], s.passage_right, '題素養題答對');
+    add([['explorer5', 5], ['explorer15', 10]], explored, '個延伸冒險');
+    add([['detective1', 1], ['detective3', 3]], detective, '次回報被確認');
+    add([['bughunt1', 1], ['bughunt3', 3]], s.bugs || 0, '次找到網站問題');
+    const wk = [0, 1, 2, 3, 4].filter(i => days.has(new Date(monday.getTime() + i * 864e5).toISOString().slice(0, 10))).length;
+    add([['week5', 5]], wk, '天（這週一到週五）');
+    add([['month15', 15]], [...days].filter(d => d.slice(0, 7) === today().slice(0, 7)).length, '天（這個月）');
+    const mSub = SUBJECTS.filter(sj => subj(sj).some(u => u.level === MASTER)).length;
+    add([['allfive', 5]], mSub, '科至少精熟 1 個單元');
+    add([['litfive', 5]], SUBJECTS.filter(sj => st.literacy && st.literacy[sj] && st.literacy[sj].allRight >= 1).length, '科素養題組全對');
+    SUBJECTS.forEach(sj => { const us = subj(sj); add([['isle_' + sj, Math.max(2, us.length)]], us.filter(u => u.level === MASTER).length, '個單元精熟'); });
+    const best = st.units.filter(u => u.total >= 5).sort((a, b) => b.remembered / b.total - a.remembered / a.total)[0];
+    if (best) add([['unitperfect', best.total]], best.remembered, '題記住（最接近的單元：' + best.unit + '）');
+    if (ex && ex.total >= 5) add([['prepared', 70], ['prepared90', 90]], Math.floor(ex.mastered / ex.total * 100), '%（考試範圍最近一次答對）');
+    fresh.prog = P;
+  }
   return fresh;
 }
+/** 打開徽章牆時才檢查：達成就發，順便給進度（平常登入、答題不多花讀取） */
+API.checkBadges = async (ctx, cred) => {
+  const { cls, s } = await auth(ctx, cred, false);
+  const st = await state(ctx, cls, s);
+  const nb = await awardBadges(ctx, cls, s, st, { prog: true });
+  return { fresh: nb.map(b => ({ id: b.id, icon: b.icon, name: b.name })), badges: st.badges.concat(nb.map(b => b.id)), day: today(), prog: nb.prog };
+};
 
 API.getRound = async (ctx, cred, island) => {
   const { cls, s } = await auth(ctx, cred, false);

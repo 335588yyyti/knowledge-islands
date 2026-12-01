@@ -127,6 +127,8 @@ label{display:block;font-weight:800;margin-bottom:6px}
 @keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .tf{grid-template-columns:1fr 1fr}
 .tf .opt{justify-content:center;font-size:40px;padding:18px;position:relative}
+.pbar{height:10px;border-radius:6px;background:#eee8f6;overflow:hidden;margin:4px 0 2px}.pbar i{display:block;height:100%;background:linear-gradient(90deg,#ffd66b,#ff9f6b);border-radius:6px}
+.bnew{color:#c2410c}
 .tf .opt .kn{position:absolute;top:8px;left:12px;font-size:14px;font-weight:800;color:#8a85a3}
 .fb .guard{background:#fff6e0;border-radius:10px;padding:6px 10px;margin:6px 0}
 .fb{margin-top:16px}
@@ -409,7 +411,7 @@ label{display:block;font-weight:800;margin-bottom:6px}
         <li>一回合大約 10 題，有<b>選擇、是非（○ ✕）、填空</b>三種。</li>
         <li><b>素養題</b>會先給你一段「閱讀情境」，同一段情境會連續出好幾題。先把情境讀完，答案就藏在裡面！</li>
         <li>選擇題的選項每次順序都不一樣，所以要真的看懂，不能只背「答案是 B」喔。</li>
-        <li>答錯沒關係，波波會告訴你正確答案和原因。可以按鍵盤 <b>1～4</b> 選答案（是非題 1 是 ○、2 是 ✕），按 <b>Enter</b> 到下一題。金幣和精熟只算<b>第一次作答</b>，故意很快答錯的話，這一回合會暫停提示和答案。</li>
+        <li>答錯沒關係，波波會告訴你正確答案和原因。可以按鍵盤 <b>1～4</b> 選答案（是非題 1 是 ○、2 是 ✕），按 <b>Enter</b> 到下一題。金幣和精熟只算<b>第一次作答</b>，亂按的話提示和答案會暫停。</li>
         <li><b>答錯有第二次機會</b>：第一次答錯會先給 💡 提示，再答一次；第二次答對拿一半金幣（精熟照第一次算，是非題沒有第二次）。</li>
         <li>覺得題目怪怪的？先再讀一次題目、看解析，按「🔎 查查看」確認；還是覺得怪，再按「<b>這題怪怪的？</b>」告訴老師。<b>亂回報會扣 30 金幣</b>。結果在「❓ 常見問答・提問」的「題目問題回饋」看得到。老師修改過的題目，<b>隔天早上 8 點</b>全班登入時會看到「📢 題目更正」，也記在「題目更正紀錄」裡。</li>
         <li>島上標著「<b>老師的任務</b>」的，是老師希望你先去的島喔！</li>
@@ -1030,7 +1032,7 @@ const FAQ = [
   ['🌳 精熟', '錯題礁的題目怎麼才會不見？', '在錯題礁或各科島把那一題重新答對，就會從錯題礁移除。', '錯題 錯題礁 移除'],
   ['🌳 精熟', '答錯為什麼可以再答一次？', '第一次答錯時會先給你提示，再答一次。第二次答對拿一半金幣；精熟和錯題礁照第一次的對錯算（是非題沒有第二次）。', '再答 提示 第二次 一半 重答'],
   ['🌳 精熟', '可以用鍵盤作答嗎？', '可以！選擇題按鍵盤上的 1、2、3、4（選項前面有標數字），是非題按 1 是 ○、按 2 是 ✕。公布答案後按 Enter 就到下一題。填空題照樣打字。', '鍵盤 數字 1234 快速鍵 enter 打字'],
-  ['🌳 精熟', '為什麼提示和答案不見了？', '金幣和精熟都只算第一次作答，所以故意答錯看提示、看答案是沒有用的。連續答錯 2 題會先提醒你；之後又很快答錯（不到 3 秒，素養題 5 秒），這一回合就會暫停提示、不公布答案。接下來連續 3 題認真作答（答對，或想清楚再答），就會恢復。下一回合也會重新開始。', '提示 答案 不見 消失 鎖 暫停 亂按 答太快'],
+  ['🌳 精熟', '為什麼提示和答案不見了？', '金幣和精熟都只算第一次作答，故意答錯看提示、看答案是沒有用的。發現亂按時，提示和答案會先暫停，認真作答就會恢復。', '提示 答案 不見 消失 鎖 暫停 亂按 答太快'],
   ['🌳 精熟', '題目的答案好像錯了怎麼辦？', '先再讀一次題目、看解析和提示，再按「查一查」確認。還是覺得怪，才按「這題怪怪的？」回報。老師確認真的有錯，你會拿到「題目偵探」徽章；亂回報會扣 30 金幣。回報結果在「常見問答・提問」的「題目問題回饋」看得到；老師修改過的題目，隔天早上 8 點會公告給全班，也記在「題目更正紀錄」。', '答案錯 題目錯 怪怪 看不懂 回報 錯字'],
   ['🏅 徽章', '我做到了，為什麼還沒拿到徽章？', '徽章在交卷或登入時檢查，重新登入看看。也可以在徽章牆點一下那個徽章，看條件有沒有真的達到（例如要「連續」或「同一週」）。', '徽章 沒拿到 沒有徽章 條件'],
   ['🏅 徽章', '「指定徽章」是什麼？', '高級款、套裝的關鍵物品和徽章限定款，要先拿到某一個徽章才能買。點那樣東西，會寫要哪一個徽章。', '指定 限定款 高級款 指定徽章'],
@@ -1103,7 +1105,7 @@ const NEWS = {
   // 每一段：標題、項目（圖示、標題、說明）；brief 的段落每項只顯示一行
   sections: [{ since: 'keys-2026-12-01', title: '⌨️ 用鍵盤作答（謝謝同學的建議！）', items: [
     ['⌨️', '按 1、2、3、4 選答案', '選擇題的選項前面有 1～4，按鍵盤上的數字就能作答；是非題按 1 是 ○、按 2 是 ✕。公布答案後按 Enter 就到下一題。'],
-    ['⚠️', '故意答錯沒有用', '金幣和精熟都照第一次作答算，第一次答錯就拿不到。連續很快答錯，這一回合會暫停提示、不公布答案；接下來認真作答 3 題就會恢復。']
+    ['⚠️', '故意答錯沒有用', '金幣和精熟都只算第一次作答。亂按的話，提示和答案會暫停。']
   ] }, { since: 'wish-hair-2026-11-26', title: '🌠 許願池實現了！衣櫃開了新的一欄：髮型', items: [
     ['💇', '紅色長捲髮', '同學在許願池許的願望！衣櫃新的「髮型」欄今天上架，可以和帽子一起戴。其他髮型（金色長捲髮、黑色雙馬尾、短鮑伯頭、丸子頭……）之後每週上架。'],
     ['🎩', '舞台巨星套裝', '亮片舞台外套＋黑色紳士帽＋白手套，今天一起上架，買整套打 8 折。'],
@@ -1347,7 +1349,7 @@ function renderQ(){
   } else {
     $('qBody').innerHTML = '<form id="fFill" class="form"><input id="iFill" autocomplete="off" placeholder="在這裡輸入答案"><div class="actions" style="margin:0"><button class="btn">送出</button></div></form>';
     $('fFill').addEventListener('submit', ev => { ev.preventDefault(); const v = $('iFill').value.trim(); if (v) answer(v, $('iFill')); });
-    setTimeout(() => $('iFill').focus(), 50);
+    setTimeout(() => { if ($('iFill')) $('iFill').focus(); }, 50);
   }
   round.shownAt = Date.now();  // 算作答花了多久（很快答錯＝可能亂按）
 }
@@ -1403,7 +1405,7 @@ function hintText(q){
  * 關掉後連續 3 題認真作答（答對，或想過才答錯）就恢復。下一回合重新開始。 */
 const GUARD_MSG = {
   warn: '⚠️ 提醒你：金幣和精熟都照<b>第一次作答</b>算，第一次答錯就拿不到。故意答錯看提示、看答案是沒有用的喔！仔細讀題再作答。',
-  lock: '🔒 答得太快又答錯了。這一回合接下來<b>不給提示、不公布答案</b>。接下來連續 3 題認真作答，就會恢復。',
+  lock: '🔒 好像在亂按喔！提示和答案先暫停，<b>認真作答就會恢復</b>。',
   unlock: '🔓 你認真作答了，提示和答案恢復囉！'
 };
 function guardStep(q, ok){
@@ -1424,7 +1426,7 @@ function answer(a, el){
   const q = round.qs[round.i], prev = round.res[round.i];
   const ok = check(q, a);
   const note = prev ? '' : guardStep(q, ok), locked = round.guard && round.guard.locked;
-  const guardHtml = note ? `<p class="guard">${GUARD_MSG[note]}</p>` : locked && !ok ? `<p class="guard">🔒 提示和答案暫停中，再認真作答 ${3 - round.guard.good} 題就恢復。</p>` : '';
+  const guardHtml = note ? `<p class="guard">${GUARD_MSG[note]}</p>` : locked && !ok ? '<p class="guard">🔒 提示和答案暫停中，認真作答就會恢復。</p>' : '';
   // 第一次答錯（是非題除外）：先給提示，再答一次；第二次答對拿一半金幣（亂按被關掉時不給）
   if (!ok && !prev && q.type !== '是非' && !locked){
     round.res[round.i] = {id:q.id, first:a, answer:a, ok:false, retry:true};
@@ -1797,8 +1799,13 @@ function renderBadges(){
 const unlocks = id => Object.values((state && state.shop) || {}).filter(it => it.need === id && !it.mystery).map(it => it.name);
 function openBadge(card){
   const list = state.badgeList || [], have = new Set(state.badges || []), notes = state.badgeNotes || {}, days = state.badgeDays || {};
+  const prog = state.badgeProg || {};
+  // 還沒拿到：累積型的顯示進度條，一次就拿到的顯示提醒
+  const bar = x => { const p = prog[x.id]; if (have.has(x.id) || x.custom) return '';
+    if (!p) return state.badgeProg ? '<small>完成一次就能拿到！</small>' : '';
+    return `<div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="${p[1]}" aria-valuenow="${p[0]}"><i style="width:${Math.round(p[0] / p[1] * 100)}%"></i></div><small>目前 ${p[0]} / ${p[1]} ${esc(p[2])}</small>`; };
   const line = x => `<div class="bp${have.has(x.id) ? ' got' : ''}"><b>${x.tier ? TIERS[x.tier - 1] + '　' : ''}${esc(x.name)}</b><span>${esc(x.desc)}</span>`
-    + `<small>${have.has(x.id) ? '✅ 已經拿到' + (days[x.id] ? '（' + esc(days[x.id]) + '）' : '') : '還沒拿到'}</small>`
+    + `<small>${have.has(x.id) ? '✅ 已經拿到' + (days[x.id] ? '（' + esc(days[x.id]) + '）' : '') : '還沒拿到'}</small>` + bar(x)
     + (notes[x.id] ? `<small class="bnote">老師說：${esc(notes[x.id])}</small>` : '')
     + (unlocks(x.id).length ? `<small>🔓 拿到後可以解鎖衣櫃的：${esc(unlocks(x.id).join('、'))}</small>` : '') + '</div>';
   let head, body;
@@ -1817,7 +1824,16 @@ function openBadge(card){
 }
 $('badgeWall').addEventListener('click', e => { const c = e.target.closest('.bcard'); if (c) openBadge(c); });
 $('badgeWall').addEventListener('keydown', e => { const c = e.target.closest('.bcard'); if (c && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); openBadge(c); } });
-$('bBadges').addEventListener('click', () => { renderBadges(); badgeTab('wall'); $('bTabs').classList.toggle('hidden', !state.showLeaderboard); show('vBadges'); });
+$('bBadges').addEventListener('click', () => {
+  renderBadges(); badgeTab('wall'); $('bTabs').classList.toggle('hidden', !state.showLeaderboard); show('vBadges');
+  // 打開徽章牆才檢查：達成的當場發給你，順便拿進度
+  api('checkBadges', cred).then(r => {
+    state.badges = r.badges; state.badgeProg = r.prog || {};
+    state.badgeDays = state.badgeDays || {}; r.fresh.forEach(b => { state.badgeDays[b.id] = r.day; });
+    renderBadges();
+    if (r.fresh.length) $('badgeSay').insertAdjacentHTML('afterbegin', `<b class="bnew">🎉 拿到新徽章：${r.fresh.map(b => b.icon + ' ' + esc(b.name)).join('、')}！</b><br>`);
+  }).catch(() => {});
+});
 function badgeTab(t){
   document.querySelectorAll('#bTabs [data-bt]').forEach(b => b.classList.toggle('on', b.dataset.bt === t));
   $('badgeWall').classList.toggle('hidden', t !== 'wall'); $('badgeRank').classList.toggle('hidden', t !== 'rank');
