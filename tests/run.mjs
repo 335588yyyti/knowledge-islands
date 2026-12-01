@@ -1018,7 +1018,15 @@ try {
     assert.equal((await call('studentLogin', c2)).ok.flag.result.status, 'rejected');
     await call('submitFlag', c2, g1);
     const fl2 = (await call('tFlags', pw, 'DEMO')).ok.find(f => f.status === 'pending');
-    assert.ok((await call('tReviewFlag', pw, fl2.id, true, '好漂亮')).ok);
+    // Claude 讀得到待審核的旗子（含調色盤），寫建議；老師後台看得到建議
+    const xf = async (fn, ...args) => (await (await fetch(BASE + '/api/' + fn, { method: 'POST', headers: { 'x-import-token': IMPORT_TOKEN }, body: JSON.stringify({ args }) })).json());
+    const xr = (await xf('xFlags')).ok;
+    assert.equal(xr.palette.length, 16); assert.ok(xr.flags.some(f => f.id === fl2.id && f.grid === g1));
+    assert.ok((await xf('xDraftFlag', fl2.id, 'ok', '畫的是星星，沒問題')).ok);
+    assert.match((await xf('xDraftFlag', fl2.id, 'maybe', '')).err, /ok 或 no/);
+    assert.equal((await call('tFlags', pw, 'DEMO')).ok.find(f => f.id === fl2.id).draftNote, '畫的是星星，沒問題');
+    assert.match((await (await fetch(BASE + '/api/xReviewFlag', { method: 'POST', body: JSON.stringify({ args: [fl2.id, true, ''] }) })).json()).err, /鑰匙/);
+    assert.ok((await xf('xReviewFlag', fl2.id, true, '好漂亮')).ok);  // 老師在對話裡說通過，Claude 代按
     const af = (await call('studentLogin', c2)).ok;
     assert.equal(af.flag.grid, g1); assert.equal(af.outfit.flag, 'flag_mine');
     // 許願池：每週 1 個 → 老師公開 → 別人集氣；Claude 用匯入鑰匙讀得到

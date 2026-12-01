@@ -1259,12 +1259,33 @@ API.submitFlag = async (ctx, cred, grid) => {
 API.tFlags = async (ctx, pw, code) => {
   await checkPw(ctx, pw);
   const cls = await findClass(ctx, code);
-  return ctx.all(`SELECT f.id, f.ts, f.seat, f.grid, f.status, f.note, st.nick, st.coins FROM flags f LEFT JOIN students st ON st.class_code = f.class_code AND st.seat = f.seat
+  return ctx.all(`SELECT f.id, f.ts, f.seat, f.grid, f.status, f.note, f.draft_kind AS draftKind, f.draft_note AS draftNote, st.nick, st.coins FROM flags f LEFT JOIN students st ON st.class_code = f.class_code AND st.seat = f.seat
     WHERE f.class_code = ? ORDER BY f.status = 'pending' DESC, f.id DESC LIMIT 40`, cls.code);
 };
 /** 審核旗子：通過時才扣金幣、換上旗子；不通過不扣錢 */
 API.tReviewFlag = async (ctx, pw, id, ok, note) => {
   await checkPw(ctx, pw);
+  return reviewFlag(ctx, id, ok, note);
+};
+/** Claude 用：老師在對話裡說「通過／不通過」時才用（通過會扣學生 50 金幣），排程不能自己用 */
+API.xReviewFlag = async (ctx, id, ok, note) => { checkImport(ctx); return reviewFlag(ctx, id, !!ok, note); };
+/** Claude 用：待審核的旗子（8×8 格，每格是 FLAG_PAL 的第幾個顏色），畫成圖片給老師看、寫建議 */
+const FLAG_PAL = ['#ffffff', '#2e2a40', '#e84a5f', '#ff8fa3', '#ffb37a', '#ffd66b', '#9be0b8', '#3fae7a', '#7fc6ff', '#4f7fb8', '#b79cf0', '#7a5c50', '#c9c6d6', '#ff6b00', '#00a6a6', '#8e44ad'];
+API.xFlags = async ctx => {
+  checkImport(ctx);
+  const rows = await ctx.all(`SELECT f.id, f.ts, f.class_code, f.seat, f.grid, f.draft_kind, f.draft_note, st.coins FROM flags f
+    LEFT JOIN students st ON st.class_code = f.class_code AND st.seat = f.seat WHERE f.status = 'pending' ORDER BY f.id LIMIT 40`);
+  return { palette: FLAG_PAL, flags: rows.map(f => ({ id: f.id, ts: f.ts, class: f.class_code, seat: f.seat, grid: f.grid, coins: f.coins, draft: f.draft_kind ? { kind: f.draft_kind, note: f.draft_note } : null })) };
+};
+/** Claude 用：旗子審核建議（ok 建議通過、no 建議不通過），老師在後台看得到 */
+API.xDraftFlag = async (ctx, id, kind, note) => {
+  checkImport(ctx);
+  if (!['ok', 'no'].includes(kind)) fail('建議要是 ok 或 no。');
+  const r = await ctx.run("UPDATE flags SET draft_kind = ?, draft_note = ? WHERE id = ? AND status = 'pending'", kind, str(note, 200), Math.floor(num(id)));
+  if (!r.meta.changes) fail('找不到待審核的旗子。');
+  return true;
+};
+async function reviewFlag(ctx, id, ok, note) {
   const f = await ctx.first("SELECT * FROM flags WHERE id = ? AND status = 'pending'", Math.floor(num(id)));
   if (!f) fail('找不到待審核的旗子。');
   if (!ok) {
@@ -1280,7 +1301,7 @@ API.tReviewFlag = async (ctx, pw, id, ok, note) => {
     ctx.stmt("UPDATE flags SET status = 'approved', note = ?, decided = ? WHERE id = ?", str(note, 100), stampNow(), f.id)
   ]);
   return true;
-};
+}
 
 /* ---------- 衣櫃許願池 ----------
  * 學生每週可以許 1 個願望：寫字，或畫圖＋說明。老師審核後公開給全班（匿名）集氣，

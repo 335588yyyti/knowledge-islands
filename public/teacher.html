@@ -394,7 +394,7 @@ ol.hard{padding-left:20px;margin:0} ol.hard li{margin-bottom:8px;white-space:nor
     <section id="tWishes" class="hidden">
       <div class="panel">
         <h2>🚩 旗子審核 <span class="pill p-bad" id="flagCount">0</span></h2>
-        <p class="muted small">學生在衣櫃用 8×8 格子畫旗子送審。按「通過」時才會扣 50 金幣、旗子才會出現在他的波波旁邊；「不通過」不扣錢，可以寫原因讓他重畫。</p>
+        <p class="muted small">學生在衣櫃用 8×8 格子畫旗子送審。按「通過」時才會扣 50 金幣、旗子才會出現在他的波波旁邊；「不通過」不扣錢，可以寫原因讓他重畫。每個上課日下午的排程會把待審核的旗子畫成圖片傳給你、寫 🤖 建議；你也可以直接在對話裡跟 Claude 說「通過」或「不通過」。</p>
         <div id="flagList"></div>
       </div>
       <div class="panel">
@@ -1190,6 +1190,7 @@ async function loadWishes(){
     const fp = flags.filter(f => f.status === 'pending').length, wp = wishes.filter(w => w.status === 'pending').length;
     $('flagCount').textContent = fp; $('wishCount').textContent = wp; $('wishTab').textContent = fp + wp; $('wishTab').classList.toggle('hidden', !(fp + wp));
     showPaged('flag', 'flagList', flags, f => `<div class="rep" data-flag="${f.id}"><div class="small muted">${esc(f.ts)}　${f.seat} 號 ${esc(f.nick || '')}　金幣 ${f.coins}</div>${flagView(f.grid)}
+      ${f.status === 'pending' && f.draftKind ? `<div class="small" style="background:#f4f2fb;border-radius:10px;padding:6px 10px;margin:6px 0">🤖 Claude 建議：<b>${f.draftKind === 'ok' ? '可以通過' : '建議不通過'}</b>${f.draftNote ? '<br>' + esc(f.draftNote) : ''}</div>` : ''}
       ${f.status === 'pending' ? `<div class="row" style="margin-top:6px"><input data-fnote placeholder="原因或鼓勵的話（可以不寫）" style="flex:1"><button class="btn2 sm" data-fok>通過（扣 50 金幣）</button><button class="btn2 sm" data-fno>不通過</button></div>`
         : `<div class="small"><span class="pill p-mute">${f.status === 'approved' ? '已通過' : '沒通過'}</span> ${esc(f.note || '')}</div>`}</div>`, '<p class="muted">還沒有學生送旗子。</p>');
     const open = wishes.filter(w => !['done', 'declined'].includes(w.status)), closed = wishes.filter(w => ['done', 'declined'].includes(w.status));
