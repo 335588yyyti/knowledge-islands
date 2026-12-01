@@ -126,7 +126,9 @@ label{display:block;font-weight:800;margin-bottom:6px}
 .opt.wrong{background:var(--no-bg);border-color:var(--no);box-shadow:0 4px 0 var(--no);animation:shake .35s}
 @keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .tf{grid-template-columns:1fr 1fr}
-.tf .opt{justify-content:center;font-size:40px;padding:18px}
+.tf .opt{justify-content:center;font-size:40px;padding:18px;position:relative}
+.tf .opt .kn{position:absolute;top:8px;left:12px;font-size:14px;font-weight:800;color:#8a85a3}
+.fb .guard{background:#fff6e0;border-radius:10px;padding:6px 10px;margin:6px 0}
 .fb{margin-top:16px}
 .fb .say{border:3px solid transparent}
 .fb.ok .say{background:var(--ok-bg)} .fb.ok .say::before{border-right-color:var(--ok-bg)}
@@ -407,7 +409,7 @@ label{display:block;font-weight:800;margin-bottom:6px}
         <li>一回合大約 10 題，有<b>選擇、是非（○ ✕）、填空</b>三種。</li>
         <li><b>素養題</b>會先給你一段「閱讀情境」，同一段情境會連續出好幾題。先把情境讀完，答案就藏在裡面！</li>
         <li>選擇題的選項每次順序都不一樣，所以要真的看懂，不能只背「答案是 B」喔。</li>
-        <li>答錯沒關係，波波會告訴你正確答案和原因。</li>
+        <li>答錯沒關係，波波會告訴你正確答案和原因。可以按鍵盤 <b>1～4</b> 選答案（是非題 1 是 ○、2 是 ✕），按 <b>Enter</b> 到下一題。金幣和精熟只算<b>第一次作答</b>，故意很快答錯的話，這一回合會暫停提示和答案。</li>
         <li><b>答錯有第二次機會</b>：第一次答錯會先給 💡 提示，再答一次；第二次答對拿一半金幣（精熟照第一次算，是非題沒有第二次）。</li>
         <li>覺得題目怪怪的？先再讀一次題目、看解析，按「🔎 查查看」確認；還是覺得怪，再按「<b>這題怪怪的？</b>」告訴老師。<b>亂回報會扣 30 金幣</b>。結果在「❓ 常見問答・提問」的「題目問題回饋」看得到。老師修改過的題目，<b>隔天早上 8 點</b>全班登入時會看到「📢 題目更正」，也記在「題目更正紀錄」裡。</li>
         <li>島上標著「<b>老師的任務</b>」的，是老師希望你先去的島喔！</li>
@@ -1027,6 +1029,8 @@ const FAQ = [
   ['🌳 精熟', '精熟以後答錯，會掉級嗎？', '不會！精熟過就一直是精熟，只會提醒你還有幾題要再答對。', '掉級 降級 答錯 退步'],
   ['🌳 精熟', '錯題礁的題目怎麼才會不見？', '在錯題礁或各科島把那一題重新答對，就會從錯題礁移除。', '錯題 錯題礁 移除'],
   ['🌳 精熟', '答錯為什麼可以再答一次？', '第一次答錯時會先給你提示，再答一次。第二次答對拿一半金幣；精熟和錯題礁照第一次的對錯算（是非題沒有第二次）。', '再答 提示 第二次 一半 重答'],
+  ['🌳 精熟', '可以用鍵盤作答嗎？', '可以！選擇題按鍵盤上的 1、2、3、4（選項前面有標數字），是非題按 1 是 ○、按 2 是 ✕。公布答案後按 Enter 就到下一題。填空題照樣打字。', '鍵盤 數字 1234 快速鍵 enter 打字'],
+  ['🌳 精熟', '為什麼提示和答案不見了？', '金幣和精熟都只算第一次作答，所以故意答錯看提示、看答案是沒有用的。連續答錯 2 題會先提醒你；之後又很快答錯（不到 3 秒，素養題 5 秒），這一回合就會暫停提示、不公布答案。接下來連續 3 題認真作答（答對，或想清楚再答），就會恢復。下一回合也會重新開始。', '提示 答案 不見 消失 鎖 暫停 亂按 答太快'],
   ['🌳 精熟', '題目的答案好像錯了怎麼辦？', '先再讀一次題目、看解析和提示，再按「查一查」確認。還是覺得怪，才按「這題怪怪的？」回報。老師確認真的有錯，你會拿到「題目偵探」徽章；亂回報會扣 30 金幣。回報結果在「常見問答・提問」的「題目問題回饋」看得到；老師修改過的題目，隔天早上 8 點會公告給全班，也記在「題目更正紀錄」。', '答案錯 題目錯 怪怪 看不懂 回報 錯字'],
   ['🏅 徽章', '我做到了，為什麼還沒拿到徽章？', '徽章在交卷或登入時檢查，重新登入看看。也可以在徽章牆點一下那個徽章，看條件有沒有真的達到（例如要「連續」或「同一週」）。', '徽章 沒拿到 沒有徽章 條件'],
   ['🏅 徽章', '「指定徽章」是什麼？', '高級款、套裝的關鍵物品和徽章限定款，要先拿到某一個徽章才能買。點那樣東西，會寫要哪一個徽章。', '指定 限定款 高級款 指定徽章'],
@@ -1093,11 +1097,14 @@ function shrinkShot(file){
 
 /* ---------- 這次更新了什麼（每個學生看完一次就不再跳出） ---------- */
 const NEWS = {
-  ver: 'wish-hair-2026-11-26',
-  // 已經看過這些版本的同學，只看標 fresh 的新段落
-  seenOld: ['launch-2026-11-26'],
+  ver: 'keys-2026-12-01',
+  // 版本順序：看過舊版本的同學，只看之後新加的段落（since）；沒標 since 的是第一版
+  order: ['launch-2026-11-26', 'wish-hair-2026-11-26', 'keys-2026-12-01'],
   // 每一段：標題、項目（圖示、標題、說明）；brief 的段落每項只顯示一行
-  sections: [{ fresh: true, title: '🌠 許願池實現了！衣櫃開了新的一欄：髮型', items: [
+  sections: [{ since: 'keys-2026-12-01', title: '⌨️ 用鍵盤作答（謝謝同學的建議！）', items: [
+    ['⌨️', '按 1、2、3、4 選答案', '選擇題的選項前面有 1～4，按鍵盤上的數字就能作答；是非題按 1 是 ○、按 2 是 ✕。公布答案後按 Enter 就到下一題。'],
+    ['⚠️', '故意答錯沒有用', '金幣和精熟都照第一次作答算，第一次答錯就拿不到。連續很快答錯，這一回合會暫停提示、不公布答案；接下來認真作答 3 題就會恢復。']
+  ] }, { since: 'wish-hair-2026-11-26', title: '🌠 許願池實現了！衣櫃開了新的一欄：髮型', items: [
     ['💇', '紅色長捲髮', '同學在許願池許的願望！衣櫃新的「髮型」欄今天上架，可以和帽子一起戴。其他髮型（金色長捲髮、黑色雙馬尾、短鮑伯頭、丸子頭……）之後每週上架。'],
     ['🎩', '舞台巨星套裝', '亮片舞台外套＋黑色紳士帽＋白手套，今天一起上架，買整套打 8 折。'],
     ['🌠', '許願會有回音', '老師處理你的願望以後（實現了、公開集氣、沒有採用），你下次登入就會收到通知。想要什麼新造型，到衣櫃的「🌠 許願池」許願吧！']
@@ -1134,14 +1141,23 @@ function dropNews(){
   if (f.next) secs.push({ title: '🔜 下週預告', brief: true, items: [['🗓️', md(f.next.day) + '「' + f.next.name + '」', '衣櫃裡標 🔜 的可以先試穿。']] });
   return { ver: 'drop:' + d.day, sections: secs };
 }
+/** 看過的公告記成「一般公告版本|drop:每週新品日期」，兩種各記各的。
+ * 以前只記一種：只有 drop:… 的同學，一定先看過當時的一般公告（髮型那一版） */
+function seenParts(){
+  const p = ((state && state.newsSeen) || '').split('|');
+  const drop = p.find(x => x.startsWith('drop:')) || '';
+  return { news: p.find(x => x && !x.startsWith('drop:')) || (drop ? 'wish-hair-2026-11-26' : ''), drop };
+}
 /** 還沒看過的公告：先看特價公告，再看本週新品 */
 function pendingNews(){
-  const seen = (state && state.newsSeen) || '';
+  const { news: seen, drop } = seenParts();
   if (state && state.shopInfo && state.shopInfo.beforeLaunch) return null;  // 特價開始（早上 8 點）前先不跳公告
-  if (NEWS.seenOld.includes(seen)) return { ver: NEWS.ver, sections: NEWS.sections.filter(x => x.fresh) };
-  if (seen !== NEWS.ver && !seen.startsWith('drop:')) return NEWS;
+  if (seen !== NEWS.ver){
+    const i = NEWS.order.indexOf(seen);
+    return i < 0 ? NEWS : { ver: NEWS.ver, sections: NEWS.sections.filter(x => NEWS.order.indexOf(x.since || NEWS.order[0]) > i) };
+  }
   const dn = dropNews();
-  if (dn && seen !== dn.ver) return dn;
+  if (dn && drop !== dn.ver) return dn;
   return askPopup();
 }
 /** 老師的新回覆：自己的提問、全班公開的「同學問、老師答」 */
@@ -1163,7 +1179,7 @@ function askPopup(){
 }
 function showNews(force){
   if ($('news')) return;
-  let N = force ? (dropNews() && (state.newsSeen || '').startsWith('drop:') ? dropNews() : NEWS) : pendingNews();
+  let N = force ? (dropNews() && seenParts().drop && seenParts().news === NEWS.ver ? dropNews() : NEWS) : pendingNews();
   if (!N) return;
   const fo = (state && state.focus) || { subjects: ['國語', '數學'], stamp: true }, F = fo.subjects.join('、') || '國語、數學';
   N = Object.assign({}, N, { sections: N.sections.map(sec => Object.assign({}, sec, { title: sec.title.replace(/\{F\}/g, F),
@@ -1183,7 +1199,10 @@ function showNews(force){
     d.remove();
     if (!force && state && cred){
       if (N.onSeen) N.onSeen();
-      else if (state.newsSeen !== N.ver){ state.newsSeen = N.ver; api('seenNews', cred, N.ver).catch(() => {}); }
+      else {
+        const sp = seenParts(), v = N.ver.startsWith('drop:') ? sp.news + '|' + N.ver : N.ver + (sp.drop ? '|' + sp.drop : '');
+        if (state.newsSeen !== v){ state.newsSeen = v; api('seenNews', cred, v).catch(() => {}); }
+      }
       showNews();
     }
   });
@@ -1322,15 +1341,24 @@ function renderQ(){
   $('qFb').innerHTML = ''; $('bNext').classList.add('hidden');
   if (q.type === '選擇'){
     $('qBody').innerHTML = '<div class="opts">' + q.options.map((o, i) =>
-      `<button class="opt" data-a="${'ABCD'[i]}"><span class="k">${'ABCD'[i]}</span><span>${esc(o)}</span></button>`).join('') + '</div>';
+      `<button class="opt" data-a="${'ABCD'[i]}" aria-label="${i + 1}. ${esc(o)}"><span class="k">${i + 1}</span><span>${esc(o)}</span></button>`).join('') + '</div>';
   } else if (q.type === '是非'){
-    $('qBody').innerHTML = '<div class="opts tf"><button class="opt" data-a="O" aria-label="對">○</button><button class="opt" data-a="X" aria-label="錯">✕</button></div>';
+    $('qBody').innerHTML = '<div class="opts tf"><button class="opt" data-a="O" aria-label="對（按 1）"><span class="kn">1</span>○</button><button class="opt" data-a="X" aria-label="錯（按 2）"><span class="kn">2</span>✕</button></div>';
   } else {
     $('qBody').innerHTML = '<form id="fFill" class="form"><input id="iFill" autocomplete="off" placeholder="在這裡輸入答案"><div class="actions" style="margin:0"><button class="btn">送出</button></div></form>';
     $('fFill').addEventListener('submit', ev => { ev.preventDefault(); const v = $('iFill').value.trim(); if (v) answer(v, $('iFill')); });
     setTimeout(() => $('iFill').focus(), 50);
   }
+  round.shownAt = Date.now();  // 算作答花了多久（很快答錯＝可能亂按）
 }
+/* 鍵盤作答：選擇題按 1～4，是非題 1＝○、2＝✕；公布答案後按 Enter 到下一題（打字時不作用） */
+document.addEventListener('keydown', e => {
+  if ($('vQuiz').classList.contains('hidden') || $('news') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return;
+  const n = { 1: 0, 2: 1, 3: 2, 4: 3 }[e.key];
+  if (n != null){ const b = document.querySelectorAll('#qBody .opt')[n]; if (b && !b.disabled){ e.preventDefault(); answer(b.dataset.a, b); } return; }
+  if (e.key === 'Enter' && !$('bNext').classList.contains('hidden') && !(e.target.closest && e.target.closest('#rBox, a'))){ e.preventDefault(); $('bNext').click(); }
+});
 function renderDots(){
   $('dots').innerHTML = round.qs.map((_, i) => {
     const r = round.res[i];
@@ -1357,7 +1385,7 @@ function searchUrl(q){
   return 'https://www.google.com/search?safe=active&q=' + encodeURIComponent((q.subject === '國語' ? 'site:dict.concised.moe.edu.tw ' : '') + t);
 }
 function answerLabel(q){
-  if (q.type === '選擇'){ const i = 'ABCD'.indexOf(q.answer.trim().toUpperCase()); return q.answer.toUpperCase() + (q.options[i] ? '　' + q.options[i] : ''); }
+  if (q.type === '選擇'){ const i = 'ABCD'.indexOf(q.answer.trim().toUpperCase()); return (i + 1) + (q.options[i] ? '　' + q.options[i] : ''); }
   if (q.type === '是非') return tf(q.answer) === 'O' ? '○（對）' : '✕（錯）';
   return q.answer.split('|')[0];
 }
@@ -1370,23 +1398,48 @@ function hintText(q){
   const m = String(q.text).match(/(不是|不正確|錯誤|不屬於|不會|不能|不可以|沒有|NOT|not|isn't|doesn't|don't|false)/);
   return (m ? '注意題目問的是「' + m[1] + '」！' : '再仔細讀一次題目，') + (q.concept ? '想一想「' + q.concept + '」。' : '每個選項都看一遍再選。');
 }
+/* 防止故意答錯看提示、看答案：
+ * 第一次作答連續答錯 2 題 → 提醒金幣和精熟只算第一次；提醒過後又「很快答錯」（3 秒內，素養題 5 秒）→ 這一回合不給提示、不公布答案；
+ * 關掉後連續 3 題認真作答（答對，或想過才答錯）就恢復。下一回合重新開始。 */
+const GUARD_MSG = {
+  warn: '⚠️ 提醒你：金幣和精熟都照<b>第一次作答</b>算，第一次答錯就拿不到。故意答錯看提示、看答案是沒有用的喔！仔細讀題再作答。',
+  lock: '🔒 答得太快又答錯了。這一回合接下來<b>不給提示、不公布答案</b>。接下來連續 3 題認真作答，就會恢復。',
+  unlock: '🔓 你認真作答了，提示和答案恢復囉！'
+};
+function guardStep(q, ok){
+  const g = round.guard || (round.guard = { streak: 0, warned: false, locked: false, good: 0, locks: 0 });
+  const fast = Date.now() - (round.shownAt || 0) < (q.passage ? 5000 : 3000);
+  let note = '';
+  if (ok){ g.streak = 0; if (g.locked) g.good++; }
+  else {
+    g.streak++;
+    if (g.locked) g.good = fast ? 0 : g.good + 1;
+    else if (g.warned && fast){ g.locked = true; g.good = 0; g.locks++; note = 'lock'; }
+    if (!g.warned && g.streak >= 2){ g.warned = true; note = 'warn'; }
+  }
+  if (g.locked && g.good >= 3){ g.locked = false; g.good = 0; note = 'unlock'; }
+  return note;
+}
 function answer(a, el){
   const q = round.qs[round.i], prev = round.res[round.i];
   const ok = check(q, a);
-  // 第一次答錯（是非題除外）：先給提示，再答一次；第二次答對拿一半金幣
-  if (!ok && !prev && q.type !== '是非'){
+  const note = prev ? '' : guardStep(q, ok), locked = round.guard && round.guard.locked;
+  const guardHtml = note ? `<p class="guard">${GUARD_MSG[note]}</p>` : locked && !ok ? `<p class="guard">🔒 提示和答案暫停中，再認真作答 ${3 - round.guard.good} 題就恢復。</p>` : '';
+  // 第一次答錯（是非題除外）：先給提示，再答一次；第二次答對拿一半金幣（亂按被關掉時不給）
+  if (!ok && !prev && q.type !== '是非' && !locked){
     round.res[round.i] = {id:q.id, first:a, answer:a, ok:false, retry:true};
     if (el && el.classList.contains('opt')){ el.classList.add('wrong'); el.disabled = true; }
     else if ($('iFill')){ $('iFill').value = ''; $('iFill').focus(); }
     $('qFb').innerHTML = `<div class="fb no"><div class="talk"><span class="bob">${mascot('oops')}</span><div class="say"><h3>再想一次！</h3>
-      <p>💡 提示：${esc(hintText(q))}</p><p class="small">再答一次，答對可以拿一半金幣喔！</p></div></div></div>`;
+      <p>💡 提示：${esc(hintText(q))}</p><p class="small">再答一次，答對可以拿一半金幣喔！</p>${guardHtml}</div></div></div>`;
     renderDots();
     return;
   }
   round.res[round.i] = prev && prev.retry ? {id:q.id, first:prev.first, answer:a, ok:false, second:ok} : {id:q.id, answer:a, ok};
   document.querySelectorAll('#qBody .opt, #qBody input, #qBody button').forEach(x => x.disabled = true);
   if (el && el.classList.contains('opt')) el.classList.add(ok ? 'right' : 'wrong');
-  if (!ok && q.type !== '填空'){
+  const hide = locked && !ok;  // 亂按被關掉：只說對錯，不公布答案
+  if (!ok && q.type !== '填空' && !hide){
     const want = q.type === '是非' ? tf(q.answer) : q.answer.trim().toUpperCase();
     const rb = document.querySelector(`#qBody .opt[data-a="${want}"]`); if (rb) rb.classList.add('right');
   }
@@ -1394,7 +1447,8 @@ function answer(a, el){
   const pick = arr => arr[Math.floor(Math.random() * arr.length)];
   $('qFb').innerHTML = `<div class="fb ${ok?'ok':'no'}"><div class="talk"><span class="bob">${mascot(ok ? 'cheer' : 'oops')}</span><div class="say">
     <h3>${ok && prev && prev.retry ? '第二次答對了！拿一半金幣' : ok ? pick(YAY) : pick(OOPS)}</h3>
-    ${ok ? '' : '<p>正確答案：<b>' + esc(answerLabel(q)) + '</b></p>'}${q.explain ? '<p>' + esc(q.explain) + '</p>' : ''}<p class="small"><a href="${searchUrl(q)}" target="_blank" rel="noopener">${q.subject === '國語' ? '🔎 查國語辭典簡編本' : '🔎 Google 查查看'}</a></p></div></div></div>`;
+    ${hide ? '' : (ok ? '' : '<p>正確答案：<b>' + esc(answerLabel(q)) + '</b></p>') + (q.explain ? '<p>' + esc(q.explain) + '</p>' : '') + `<p class="small"><a href="${searchUrl(q)}" target="_blank" rel="noopener">${q.subject === '國語' ? '🔎 查國語辭典簡編本' : '🔎 Google 查查看'}</a></p>`}${guardHtml}</div></div></div>`;
+  if (hide){ const last = round.i === round.qs.length - 1; $('bNext').textContent = last ? '看結果' : '下一題'; $('bNext').classList.remove('hidden'); $('bNext').focus(); renderDots(); return; }
   const lab = x => q.type === '選擇' ? (q.options['ABCD'.indexOf(x)] || x) : x;
   const mine = prev && prev.retry ? '第一次 ' + lab(prev.first) + '・第二次 ' + lab(a) : lab(a);  // 回報時讓老師看到學生的作答
   $('qFb').insertAdjacentHTML('beforeend', `<div class="report"><button class="rlink" id="bReport" type="button">這題怪怪的？</button><div class="rbox hidden" id="rBox">
@@ -1421,7 +1475,7 @@ $('bNext').addEventListener('click', async () => {
   show('vLoading');
   try{
     const optText = (q, a) => q.type === '選擇' ? (q.options['ABCD'.indexOf(a)] || '') : a;
-    const r = await api('submitRound', cred, round.island, round.res.map((x, i) => Object.assign({id:x.id, answer: optText(round.qs[i], x.answer)}, x.first != null ? {first: optText(round.qs[i], x.first)} : {})));
+    const r = await api('submitRound', cred, round.island, round.res.map((x, i) => Object.assign({id:x.id, answer: optText(round.qs[i], x.answer)}, x.first != null ? {first: optText(round.qs[i], x.first)} : {})), { locks: (round.guard && round.guard.locks) || 0 });
     state = Object.assign({}, state, r.state); renderResult(r);
   }catch(e){
     show('vResult');

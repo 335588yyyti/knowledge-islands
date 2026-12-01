@@ -504,6 +504,52 @@ try {
     assert.equal(after.askNews.reps[0].result, 'junk');
     assert.equal((await call('myAsks', c3r)).ok.reps[0].result, 'junk');
   });
+  await step('鍵盤 1～4 作答、Enter 下一題；連續很快答錯會暫停提示和答案，認真作答 3 題恢復', async () => {
+    const p = await page('/?c=DEMO');
+    await p.fill('#iSeat', '2'); await p.fill('#iPin', '2222'); await p.click('#bLogin'); await p.waitForSelector('#vMap:not(.hidden)'); await closeNews(p);
+    await p.click('[data-island="社會"]'); await p.click('#pick [data-go="社會"]'); await p.waitForSelector('#vQuiz:not(.hidden)');
+    // 測試題庫題目少：重複幾題湊到 8 題（伺服器重複的題目只算一次）
+    await p.evaluate(() => { while (round.qs.length < 8) round.qs = round.qs.concat(round.qs.map(q => Object.assign({}, q))).slice(0, 8); renderQ(); });
+    // 答錯：選擇題、是非題按數字鍵，填空題打字
+    const wrong = async () => {
+      const k = await p.evaluate(() => {
+        const q = round.qs[round.i], want = q.type === '是非' ? q.answer : q.answer.trim().toUpperCase();
+        const i = [...document.querySelectorAll('#qBody .opt')].findIndex(b => !b.disabled && b.dataset.a !== want);
+        return i < 0 ? '' : String(i + 1);
+      });
+      if (k) await p.keyboard.press(k); else { await p.fill('#iFill', '亂寫的'); await p.press('#iFill', 'Enter'); }
+    };
+    const fb = () => p.textContent('#qFb');
+    const finishQ = async () => { if (/再想一次/.test(await fb())) await wrong(); await p.waitForSelector('#bNext:not(.hidden)'); };
+    const next = async () => { const i = await p.evaluate(() => round.i); await p.keyboard.press('Enter'); await p.waitForFunction(i => round.i === i + 1 || !document.querySelector('#vResult').classList.contains('hidden'), i); };
+    // 選項前面標 1～4
+    if (await p.$('#qBody .opt .k')) assert.match(await p.textContent('#qBody .opt .k'), /^[1-4]$/);
+    await wrong(); await finishQ(); await next();                       // 第 1 題錯
+    await wrong(); assert.match(await fb(), /提醒你：金幣和精熟都照第一次作答算/); await finishQ(); await next();  // 第 2 題錯 → 提醒
+    await wrong();                                                      // 提醒後又很快答錯 → 關掉
+    let f = await fb();
+    assert.match(f, /不給提示、不公布答案/); assert.doesNotMatch(f, /再想一次|正確答案/);
+    await p.waitForSelector('#bNext:not(.hidden)'); await next();
+    // 想過才作答（超過 3 秒，素養題 5 秒）3 題 → 恢復
+    for (let i = 0; i < 3; i++) {
+      await p.waitForTimeout(await p.evaluate(() => round.qs[round.i].passage ? 5200 : 3200));
+      await wrong(); f = await fb();
+      if (i < 2) { assert.match(f, /暫停中/); assert.doesNotMatch(f, /正確答案/); await p.waitForSelector('#bNext:not(.hidden)'); await next(); }
+    }
+    assert.match(f, /恢復囉/);
+    await finishQ();
+    // 剩下的題目答對，交卷
+    while (await p.evaluate(() => document.querySelector('#vResult').classList.contains('hidden'))) {
+      if (await p.evaluate(() => document.querySelector('#bNext').classList.contains('hidden'))) {
+        const k = await p.evaluate(() => { const q = round.qs[round.i]; const i = [...document.querySelectorAll('#qBody .opt')].findIndex(b => b.dataset.a === (q.type === '是非' ? q.answer : q.answer.trim().toUpperCase())); return i < 0 ? '' : String(i + 1); });
+        if (k) await p.keyboard.press(k); else { await p.evaluate(() => { document.querySelector('#iFill').value = round.qs[round.i].answer.split('|')[0]; }); await p.press('#iFill', 'Enter'); }
+      }
+      await p.waitForSelector('#bNext:not(.hidden)'); await p.keyboard.press('Enter');
+      await p.waitForTimeout(150);
+    }
+    const st = (await call('tDashboard', PW, 'DEMO')).ok.students.find(x => x.seat === 2);
+    assert.equal(st.hintLocks, 1, '後台看得到今天被關提示 1 次');
+  });
   await step('圖片題：上傳、顯示在題目上方', async () => {
     // 產生一張 300x200 的 PNG 檔，從編輯器上傳
     const png = Buffer.from((await t.evaluate(() => { const c = document.createElement('canvas'); c.width = 300; c.height = 200; const g = c.getContext('2d'); g.fillStyle = '#7cc2ff'; g.fillRect(0, 0, 300, 200); return c.toDataURL('image/png'); })).split(',')[1], 'base64');

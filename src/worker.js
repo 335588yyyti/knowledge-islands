@@ -940,7 +940,7 @@ function groupPassages(list) {
   return out;
 }
 
-API.submitRound = async (ctx, cred, island, responses) => {
+API.submitRound = async (ctx, cred, island, responses, meta) => {
   const { cls, s } = await auth(ctx, cred, false);
   const set = await ctx.settings();
   const list = (Array.isArray(responses) ? responses : []).slice(0, 30);
@@ -1022,8 +1022,11 @@ API.submitRound = async (ctx, cred, island, responses) => {
   const comeback = passed && s.last_fail_day === day;
   s.rescued += rescued; s.passage_right += passageRight; s.longmem += longmem;
   if (!passed) s.last_fail_day = day;
-  stmts.push(ctx.stmt('UPDATE students SET rescued = rescued + ?, passage_right = passage_right + ?, longmem = longmem + ?, last_fail_day = ?, stamp_days = ? WHERE class_code = ? AND seat = ?',
-    rescued, passageRight, longmem, s.last_fail_day, s.stamp_days || '[]', cls.code, s.seat));
+  // 這一回合因為很快答錯被關掉提示幾次（老師後台看「今天被關提示幾次」）
+  const locks = Math.max(0, Math.min(20, Math.floor(num(meta && meta.locks))));
+  if (locks) { s.lock_n = (s.lock_day === day ? s.lock_n || 0 : 0) + locks; s.lock_day = day; }
+  stmts.push(ctx.stmt('UPDATE students SET rescued = rescued + ?, passage_right = passage_right + ?, longmem = longmem + ?, last_fail_day = ?, stamp_days = ?, lock_day = ?, lock_n = ? WHERE class_code = ? AND seat = ?',
+    rescued, passageRight, longmem, s.last_fail_day, s.stamp_days || '[]', s.lock_day || '', s.lock_n || 0, cls.code, s.seat));
   stmts.push(ctx.stmt(`UPDATE students SET coins = coins + ?, earned = earned + ?, stars = stars + ?, stamps = stamps + ?,
       streak = ?, last_day = ?, total = total + ?, right_count = right_count + ?, star_day = ?, star_today = ?, focus_day = ?, focus_done = ?, focus_days = ? WHERE class_code = ? AND seat = ?`,
     coins, coins, gotStar ? 1 : 0, gotStamp ? 1 : 0, s.streak, s.last_day, total, correct, s.star_day, s.star_today, s.focus_day, s.focus_done, s.focus_days || 0, cls.code, s.seat));
@@ -1435,6 +1438,7 @@ API.tDashboard = async (ctx, pw, code) => {
         total: s.total, right: s.right_count, wrongNow: wrongCount[s.seat] || 0,
         weak: Object.keys(w).sort((a, b) => w[b] - w[a]).slice(0, 2),
         locked: s.locked_until > Date.now(),
+        hintLocks: s.lock_day === today() ? s.lock_n || 0 : 0,
         badges: (bMap[s.seat] || []).map(id => BADGE_MAP[id] || cMap[id]).filter(Boolean).map(b => b.icon + ' ' + b.name)
       };
     }),
@@ -1877,7 +1881,7 @@ API.tUploadImage = async (ctx, pw, dataUrl) => {
 /** 學生看完「這次更新了什麼」：記下版本，下次登入就不會再跳出 */
 API.seenNews = async (ctx, cred, ver) => {
   const { cls, s } = await auth(ctx, cred, false);
-  await ctx.run('UPDATE students SET news_seen = ? WHERE class_code = ? AND seat = ?', str(ver, 30), cls.code, s.seat);
+  await ctx.run('UPDATE students SET news_seen = ? WHERE class_code = ? AND seat = ?', str(ver, 60), cls.code, s.seat);
   return true;
 };
 
