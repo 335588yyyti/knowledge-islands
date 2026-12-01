@@ -539,13 +539,17 @@ try {
     assert.match(f, /恢復囉/);
     await finishQ();
     // 剩下的題目答對，交卷
-    while (await p.evaluate(() => document.querySelector('#vResult').classList.contains('hidden'))) {
+    for (;;) {
+      const view = await p.evaluate(() => !document.querySelector('#vResult').classList.contains('hidden') ? 'done' : document.querySelector('#vQuiz').classList.contains('hidden') ? 'wait' : 'quiz');
+      if (view === 'done') break;
+      if (view === 'wait') { await p.waitForTimeout(100); continue; }  // 交卷上傳中
       if (await p.evaluate(() => document.querySelector('#bNext').classList.contains('hidden'))) {
         const k = await p.evaluate(() => { const q = round.qs[round.i]; const i = [...document.querySelectorAll('#qBody .opt')].findIndex(b => b.dataset.a === (q.type === '是非' ? q.answer : q.answer.trim().toUpperCase())); return i < 0 ? '' : String(i + 1); });
         if (k) await p.keyboard.press(k); else { await p.evaluate(() => { document.querySelector('#iFill').value = round.qs[round.i].answer.split('|')[0]; }); await p.press('#iFill', 'Enter'); }
       }
-      await p.waitForSelector('#bNext:not(.hidden)'); await p.keyboard.press('Enter');
-      await p.waitForTimeout(150);
+      await p.waitForSelector('#bNext:not(.hidden)');
+      const i = await p.evaluate(() => round.i); await p.keyboard.press('Enter');
+      await p.waitForFunction(i => round.i !== i || document.querySelector('#vQuiz').classList.contains('hidden'), i);
     }
     const st = (await call('tDashboard', PW, 'DEMO')).ok.students.find(x => x.seat === 2);
     assert.equal(st.hintLocks, 1, '後台看得到今天被關提示 1 次');
