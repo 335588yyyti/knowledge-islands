@@ -1574,9 +1574,12 @@ $('shopFlag').addEventListener('click', async e => {
   const p = e.target.closest('[data-fp]');
   if (p){ fPen = Number(p.dataset.fp); document.querySelectorAll('#shopFlag [data-fp]').forEach(b => b.classList.toggle('on', b === p)); return; }
   if (e.target.closest('#bFlagClear')){ fGrid = '0'.repeat(64).split(''); renderFlag(); return; }
-  if (e.target.closest('#bFlagSend')){
+  const sb = e.target.closest('#bFlagSend');
+  if (sb){
+    if (sb.disabled) return;
+    sb.disabled = true;  // 送出中不能再按，避免連按送出好幾面
     try{ shopApply(await api('submitFlag', cred, fGrid.join(''))); renderFlag(); $('fMsg').textContent = '送出了！老師審核通過，旗子就會出現。'; }
-    catch(err){ $('fMsg').textContent = err.message; }
+    catch(err){ $('fMsg').textContent = err.message; sb.disabled = false; }
   }
 });
 /* 🌠 許願池：寫字或畫圖＋說明，每人每週 1 個；老師審核後公開給全班集氣 */

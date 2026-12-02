@@ -1016,6 +1016,9 @@ try {
     assert.equal((await call('setCustomColor', c2, '#7ad0a0')).ok.customColor, '#7ad0a0');
     // 旗子：送審 → 老師不通過（不扣錢）→ 重送 → 通過才換上
     const g1 = '2'.repeat(32) + '5'.repeat(32);
+    // 連按送審（同時送 3 次）：只會有一面待審核
+    await Promise.all([1, 2, 3].map(() => call('submitFlag', c2, g1)));
+    assert.equal((await call('tFlags', pw, 'DEMO')).ok.filter(f => f.status === 'pending' && f.seat === 2).length, 1, '只有一面待審核');
     assert.ok((await call('submitFlag', c2, g1)).ok.flag.pending);
     const fl = (await call('tFlags', pw, 'DEMO')).ok;
     assert.ok((await call('tReviewFlag', pw, fl[0].id, false, '再畫大一點')).ok);

@@ -1251,9 +1251,9 @@ API.submitFlag = async (ctx, cred, grid) => {
   grid = String(grid || '').toLowerCase();
   if (!/^[0-9a-f]{64}$/.test(grid)) fail('旗子的格子不對，請重新畫。');
   if (!s.is_test && s.coins < FLAG_PRICE) fail('要有 ' + FLAG_PRICE + ' 金幣才能送審（通過時才會扣）。');
-  const p = await ctx.first("SELECT id FROM flags WHERE class_code = ? AND seat = ? AND status = 'pending'", cls.code, s.seat);
-  if (p) await ctx.run('UPDATE flags SET grid = ?, ts = ? WHERE id = ?', grid, stampNow(), p.id);
-  else await ctx.run('INSERT INTO flags (ts, class_code, seat, grid) VALUES (?,?,?,?)', stampNow(), cls.code, s.seat, grid);
+  // 每個人同時只有一面待審核的旗子（資料庫有唯一索引）：已經有就改成新畫的
+  await ctx.run(`INSERT INTO flags (ts, class_code, seat, grid) VALUES (?,?,?,?)
+    ON CONFLICT(class_code, seat) WHERE status = 'pending' DO UPDATE SET grid = excluded.grid, ts = excluded.ts, draft_kind = '', draft_note = ''`, stampNow(), cls.code, s.seat, grid);
   return shopState(ctx, cls, s);
 };
 API.tFlags = async (ctx, pw, code) => {
