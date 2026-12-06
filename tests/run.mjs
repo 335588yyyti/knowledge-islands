@@ -420,7 +420,7 @@ try {
     assert.ok(r.badges.some(b => b.id === 'exam'));
     const st = (await call('studentLogin', c4)).ok;
     assert.ok(st.badges.includes('comeback') && st.badges.includes('exam'));
-    assert.equal(st.badgeList.length, 60);
+    assert.equal(st.badgeList.length, 61);
     const d = (await call('tDashboard', PW, 'DEMO')).ok.students.find(x => x.seat === 3);
     assert.ok(d.badges.length >= 2);
   });
@@ -432,7 +432,7 @@ try {
     await p.fill('#iSeat', '2'); await p.fill('#iPin', '2222'); await p.click('#bLogin'); await p.waitForSelector('#vMap:not(.hidden)'); await closeNews(p);
     await p.click('#bBadges'); await p.waitForSelector('#vBadges:not(.hidden)');
     assert.ok(await p.locator('.bcard.got').count() >= 2);
-    assert.equal(await p.locator('.bcard').count(), 31);  // 60 個徽章，系列合成一張卡片後是 31 張
+    assert.equal(await p.locator('.bcard').count(), 32);  // 61 個徽章，系列合成一張卡片後是 32 張
     // 系列卡片直接列出每一階的名字（例如連續天數系列的「航海王」），點開看得到可以解鎖的衣服
     assert.match(await p.textContent('[data-series="streak"]'), /小火苗 → 一週不間斷 → 穩定航行 → 航海王 → 乘風破浪/);
     await p.click('[data-series="streak"]'); await p.waitForSelector('.bpop');
@@ -589,7 +589,7 @@ try {
   });
   await step('徽章排行榜：只比徽章數，老師可以關掉', async () => {
     const r = (await call('leaderboard', { code: 'DEMO', seat: 3, pin: '3333' })).ok;
-    assert.equal(r.total, 60);
+    assert.equal(r.total, 61);
     assert.ok(r.rows.some(x => x.me));
     assert.ok(r.rows.every((x, i) => i === 0 || r.rows[i - 1].n >= x.n));
     const p = await page('/?c=DEMO');
@@ -656,7 +656,7 @@ try {
     const st = (await call('studentLogin', { code: 'DEMO', seat: 3, pin: '3333' })).ok;
     const cid = st.badges.find(x => x.startsWith('c:'));
     assert.ok(cid); assert.equal(st.badgeNotes[cid], '幫忙整理圖書角');
-    assert.equal(st.badgeList.length, 61);
+    assert.equal(st.badgeList.length, 62);
     const p = await page('/?c=DEMO');
     await p.fill('#iSeat', '3'); await p.fill('#iPin', '3333'); await p.click('#bLogin'); await p.waitForSelector('#vMap:not(.hidden)'); await closeNews(p);
     await p.click('#bBadges'); await p.waitForSelector('#vBadges:not(.hidden)');
@@ -1034,6 +1034,11 @@ try {
     assert.equal((await call('tFlags', pw, 'DEMO')).ok.find(f => f.id === fl2.id).draftNote, '畫的是星星，沒問題');
     assert.match((await (await fetch(BASE + '/api/xReviewFlag', { method: 'POST', body: JSON.stringify({ args: [fl2.id, true, ''] }) })).json()).err, /鑰匙/);
     assert.ok((await xf('xReviewFlag', fl2.id, true, '好漂亮')).ok);  // 老師在對話裡說通過，Claude 代按
+    // 後台：處理過的旗子收到「已處理」小列表
+    await t.click('[data-tab="tWishes"]');
+    await t.waitForFunction(() => document.querySelector('#flagDone').textContent.includes('已處理'));
+    assert.match(await t.textContent('#flagDone'), /✅ 通過[\s\S]*好漂亮/);
+    assert.ok(!(await t.$('#flagList [data-flag="' + fl2.id + '"]')), '處理過的不在上面的卡片');
     const af = (await call('studentLogin', c2)).ok;
     assert.equal(af.flag.grid, g1); assert.equal(af.outfit.flag, 'flag_mine');
     // 許願池：每週 1 個 → 老師公開 → 別人集氣；Claude 用匯入鑰匙讀得到
@@ -1054,7 +1059,10 @@ try {
     await call('seenAsks', c1w, 0, 0);
     assert.equal((await call('studentLogin', c1w)).ok.askNews.wish.length, 0);
     const xs = async (...args) => (await (await fetch(BASE + '/api/xSetWish', { method: 'POST', headers: { 'x-import-token': IMPORT_TOKEN }, body: JSON.stringify({ args }) })).json());
+    assert.ok(!(await call('studentLogin', c1w)).ok.badges.includes('wish1'));
+    assert.match((await call('buyItem', c1w, 'pet_wishstar')).err, /願望成真/, '沒有徽章買不到徽章限定款');
     assert.ok((await xs(wl[0].id, 'done', '太空貓頭盔上架了')).ok);
+    assert.ok((await call('studentLogin', c1w)).ok.badges.includes('wish1'), '實現了：當下拿到「願望成真」徽章');
     assert.match((await xs(wl[0].id, 'nope', '')).err, /處理方式/);
     // 實現了／不採用就結案：不能再改，後台收到「已結案」小列表
     assert.match((await call('tWish', pw, wl[0].id, 'public', '')).err, /結案/);
@@ -1077,6 +1085,8 @@ try {
     assert.ok(shop.hair_redcurl && !shop.hair_redcurl.soon, '紅色長捲髮已經上架');
     assert.equal(shop.hair_redcurl.name, '許願商品：紅色長捲髮'); assert.equal(shop.hair_bob, undefined);
     assert.equal((await call('studentLogin', c)).ok.sets.set_stage.name, '許願商品：舞台巨星套裝');
+    // 12 月限定的聖誕套裝（上架中）、固定價格的許願商品
+    assert.equal(shop.hat_xmas.until, '2027-01-01'); assert.equal(shop.coat_vjacket.price, 100); assert.equal(shop.sp_roach.name, '許願商品：蟑螂');
     assert.ok(shop.hair_goldcurl && shop.hair_goldcurl.soon === '2026-11-30', '其他髮型之後每週上架（下週的先預告）');
     assert.ok(!shop.hair_twin, '再之後的還看不到');
     assert.match((await call('buyItem', c, 'hair_goldcurl')).err || '', /上架|沒有/);

@@ -229,6 +229,15 @@ const SHOP = {
   hair_purple: { slot: 'hair', name: '紫色長直髮', price: 60, later: true },
   /* 許願池：舞台巨星（原創，不照真實明星做） */
   coat_sequin: { slot: 'coat', name: '亮片舞台外套', price: 100, stars: 30, set: 'set_stage', key: true, wish: true },
+  /* 許願池（12/6）：fixed 固定價格（不漲價）；until 是下架日（那天早上 8 點起買不到，已經買的照樣能穿） */
+  coat_vjacket: { slot: 'coat', name: '紅色 V 字夾克', price: 100, wish: true, fixed: true },
+  acc_foxmask: { slot: 'acc', name: '狐狸面具', price: 80, wish: true, fixed: true },
+  sp_roach: { slot: 'species', name: '蟑螂', price: 120, wish: true, fixed: true },
+  hat_xmas: { slot: 'hat', name: '聖誕帽', price: 60, wish: true, fixed: true, until: '2027-01-01', set: 'set_xmas' },
+  coat_xmas: { slot: 'coat', name: '聖誕毛衣', price: 80, wish: true, fixed: true, until: '2027-01-01', set: 'set_xmas', key: true },
+  /* 「願望成真」徽章限定款 */
+  pet_wishstar: { slot: 'pet', name: '許願流星', price: 150, need: 'wish1' },
+  hat_wishclip: { slot: 'hat', name: '許願星星髮夾', price: 80, need: 'wish1' },
   /* 自己畫的旗子：flag_mine 要有通過審核的旗子才能用 */
   flag_none: { slot: 'flag', name: '不插旗子', price: 0 },
   flag_mine: { slot: 'flag', name: '我的旗子', price: 0, mine: true }
@@ -239,6 +248,7 @@ const SETS = {
   set_pirate: { name: '海上船長套裝', key: 'hat_captain', items: ['hat_captain', 'coat_pirate', 'bottom_pirate', 'pet_parrot'] },
   set_space: { name: '太空人套裝', key: 'hat_astro', items: ['hat_astro', 'coat_space', 'glove_space', 'pet_robot'] },
   set_magic: { name: '魔法學院套裝', key: 'coat_robe', items: ['hat_witch', 'coat_robe', 'glove_magic', 'pet_blackcat'] },
+  set_xmas: { name: '聖誕套裝（12 月限定）', wish: true, key: 'coat_xmas', items: ['hat_xmas', 'coat_xmas'] },
   set_stage: { name: '舞台巨星套裝', wish: true, key: 'coat_sequin', items: ['hat_fedora_black', 'coat_sequin', 'glove_white'] }
 };
 /* ---- 限定特價與每週新品 ----
@@ -277,7 +287,7 @@ const launchDay = ctx => (ctx.env && ctx.env.SALE_LAUNCH) || LAUNCH_DAY;
 const saleOver = ctx => addDays(launchDay(ctx), SALE_DAYS);
 /** 這一天買得到嗎：原本的東西一直都在；新東西特價開始前只能試穿，特價期間全部開放，之後要等上架日 */
 // later：特價開始後才加的新品，特價期間不開放，等自己的上架日
-const onShelf = (ctx, id, day) => !DROP_OF[id] || (!SHOP[id].hidden && !SHOP[id].later && day >= launchDay(ctx) && day < saleOver(ctx)) || day >= DROP_OF[id];
+const onShelf = (ctx, id, day) => !(SHOP[id].until && day >= SHOP[id].until) && (!DROP_OF[id] || (!SHOP[id].hidden && !SHOP[id].later && day >= launchDay(ctx) && day < saleOver(ctx)) || day >= DROP_OF[id]);
 /** 下一批（特價結束後才有） */
 function nextDrop(ctx, day) {
   const d = Object.keys(DROPS).sort().find(x => x > day && x >= saleOver(ctx));
@@ -443,7 +453,8 @@ const BADGES = [
   { id: 'detective1', series: 'detective', tier: 1, group: 'AI 素養', icon: '🕵️', name: '題目偵探', desc: '回報的題目被老師確認真的有問題（老師修改或停用了那題）' },
   { id: 'detective3', series: 'detective', tier: 2, group: 'AI 素養', icon: '🔍', name: '細心查證員', desc: '被老師確認的回報累積 3 次' },
   { id: 'bughunt1', series: 'bughunt', tier: 1, group: 'AI 素養', icon: '🛠️', name: '系統偵探', desc: '提問時找到網站真的有問題，被老師確認' },
-  { id: 'bughunt3', series: 'bughunt', tier: 2, group: 'AI 素養', icon: '🧰', name: '除錯小幫手', desc: '找到網站的問題，被老師確認累積 3 次' }
+  { id: 'bughunt3', series: 'bughunt', tier: 2, group: 'AI 素養', icon: '🧰', name: '除錯小幫手', desc: '找到網站的問題，被老師確認累積 3 次' },
+  { id: 'wish1', group: 'AI 素養', icon: '🌠', name: '願望成真', desc: '在衣櫃許願池許的願望，被老師實現了' }
 ];
 const BADGE_MAP = Object.fromEntries(BADGES.map(b => [b.id, b]));
 
@@ -1368,6 +1379,8 @@ API.xSetWish = async (ctx, id, status, note) => {
 async function setWish(ctx, id, status, note) {
   const r = await ctx.run("UPDATE wishes SET status = ?, note = ?, seen = 0 WHERE id = ? AND status NOT IN ('done', 'declined')", status, str(note, 100), Math.floor(num(id)));
   if (!r.meta.changes) fail((await ctx.first('SELECT id FROM wishes WHERE id = ?', Math.floor(num(id)))) ? '這個願望已經結案，不能再改。' : '找不到這個願望。');
+  // 實現了：許願的同學拿到「願望成真」徽章（當下直接發，不另外檢查）
+  if (status === 'done') await ctx.run("INSERT OR IGNORE INTO badges (class_code, seat, badge, day) SELECT class_code, seat, 'wish1', ? FROM wishes WHERE id = ?", today(), Math.floor(num(id)));
   return true;
 }
 /** Claude 用：公開和實現的願望（依集氣數），幫老師設計新造型 */

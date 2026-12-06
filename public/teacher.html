@@ -396,10 +396,11 @@ ol.hard{padding-left:20px;margin:0} ol.hard li{margin-bottom:8px;white-space:nor
         <h2>🚩 旗子審核 <span class="pill p-bad" id="flagCount">0</span></h2>
         <p class="muted small">學生在衣櫃用 8×8 格子畫旗子送審。按「通過」時才會扣 50 金幣、旗子才會出現在他的波波旁邊；「不通過」不扣錢，可以寫原因讓他重畫。每個上課日下午的排程會把待審核的旗子畫成圖片傳給你、寫 🤖 建議；你也可以直接在對話裡跟 Claude 說「通過」或「不通過」。</p>
         <div id="flagList"></div>
+        <div id="flagDone"></div>
       </div>
       <div class="panel">
         <h2>🌠 衣櫃許願池 <span class="pill p-bad" id="wishCount">0</span></h2>
-        <p class="muted small">學生每週可以許 1 個願望（寫字或畫圖＋說明）。「公開」後全班匿名看得到、可以集氣；做好了按「實現了」；不採用可以寫原因，只有許願的同學看得到。按「實現了」或「不採用」就結案，移到最下面的「已結案」列表，之後不能再改。按下任何處理方式，許願的同學下次登入都會收到通知。想請 Claude 依願望設計新造型，就在對話裡說「看許願池」；許願商品做好會立刻上架、全班跳更新通知，Claude 也會幫你標成「實現了」。</p>
+        <p class="muted small">學生每週可以許 1 個願望（寫字或畫圖＋說明）。「公開」後全班匿名看得到、可以集氣；做好了按「實現了」；不採用可以寫原因，只有許願的同學看得到。按「實現了」或「不採用」就結案，移到最下面的「已結案」列表，之後不能再改。按下任何處理方式，許願的同學下次登入都會收到通知；按「實現了」時，他會拿到「🌠 願望成真」徽章（有這個徽章才能買許願流星、許願星星髮夾）。想請 Claude 依願望設計新造型，就在對話裡說「看許願池」；許願商品做好會立刻上架、全班跳更新通知，Claude 也會幫你標成「實現了」。</p>
         <div id="wishList"></div>
         <div id="wishDone"></div>
       </div>
@@ -1183,16 +1184,20 @@ document.addEventListener('click', e => {
 /* ---------- 許願池・旗子 ---------- */
 const FLAG_PAL = ['#ffffff', '#2e2a40', '#e84a5f', '#ff8fa3', '#ffb37a', '#ffd66b', '#9be0b8', '#3fae7a', '#7fc6ff', '#4f7fb8', '#b79cf0', '#7a5c50', '#c9c6d6', '#ff6b00', '#00a6a6', '#8e44ad'];
 const flagView = g => `<div style="display:grid;grid-template-columns:repeat(8,16px);gap:1px;background:#8a5a3c;padding:2px;width:max-content;border-radius:4px">${g.split('').map(v => `<i style="display:block;width:16px;height:16px;background:${FLAG_PAL[parseInt(v, 16)]}"></i>`).join('')}</div>`;
+const flagMini = g => `<span style="display:inline-grid;grid-template-columns:repeat(8,5px);gap:0;border:1px solid #8a5a3c">${g.split('').map(v => `<i style="display:block;width:5px;height:5px;background:${FLAG_PAL[parseInt(v, 16)]}"></i>`).join('')}</span>`;
 const WISH_ST = { pending: '待審核', public: '已公開', done: '實現了', declined: '沒有採用' };
 async function loadWishes(){
   try{
     const [flags, wishes] = await Promise.all([api('tFlags', PW, CUR.code), api('tWishes', PW, CUR.code)]);
     const fp = flags.filter(f => f.status === 'pending').length, wp = wishes.filter(w => w.status === 'pending').length;
     $('flagCount').textContent = fp; $('wishCount').textContent = wp; $('wishTab').textContent = fp + wp; $('wishTab').classList.toggle('hidden', !(fp + wp));
-    showPaged('flag', 'flagList', flags, f => `<div class="rep" data-flag="${f.id}"><div class="small muted">${esc(f.ts)}　${f.seat} 號 ${esc(f.nick || '')}　金幣 ${f.coins}</div>${flagView(f.grid)}
+    // 待審核：大卡片；處理過的：收到最下面，一面一行附小縮圖
+    const fOpen = flags.filter(f => f.status === 'pending'), fDone = flags.filter(f => f.status !== 'pending');
+    showPaged('flag', 'flagList', fOpen, f => `<div class="rep" data-flag="${f.id}"><div class="small muted">${esc(f.ts)}　${f.seat} 號 ${esc(f.nick || '')}　金幣 ${f.coins}</div>${flagView(f.grid)}
       ${f.status === 'pending' && f.draftKind ? `<div class="small" style="background:#f4f2fb;border-radius:10px;padding:6px 10px;margin:6px 0">🤖 Claude 建議：<b>${f.draftKind === 'ok' ? '可以通過' : '建議不通過'}</b>${f.draftNote ? '<br>' + esc(f.draftNote) : ''}</div>` : ''}
       ${f.status === 'pending' ? `<div class="row" style="margin-top:6px"><input data-fnote placeholder="原因或鼓勵的話（可以不寫）" style="flex:1"><button class="btn2 sm" data-fok>通過（扣 50 金幣）</button><button class="btn2 sm" data-fno>不通過</button></div>`
-        : `<div class="small"><span class="pill p-mute">${f.status === 'approved' ? '已通過' : '沒通過'}</span> ${esc(f.note || '')}</div>`}</div>`, '<p class="muted">還沒有學生送旗子。</p>');
+        : `<div class="small"><span class="pill p-mute">${f.status === 'approved' ? '已通過' : '沒通過'}</span> ${esc(f.note || '')}</div>`}</div>`, '<p class="muted">' + (fDone.length ? '沒有待審核的旗子。' : '還沒有學生送旗子。') + '</p>');
+    $('flagDone').innerHTML = fDone.length ? `<details><summary class="small">已處理（${fDone.length} 面）</summary><ul class="small" style="margin:6px 0;padding-left:0;list-style:none">${fDone.map(f => `<li style="display:flex;gap:8px;align-items:center;margin:4px 0">${flagMini(f.grid)}<span>${esc(f.ts.slice(5, 10).replace('-', '/'))}　${f.seat} 號 ${esc(f.nick || '')}　<b>${f.status === 'approved' ? '✅ 通過' : '❌ 沒通過'}</b>${f.note ? '　' + esc(f.note) : ''}</span></li>`).join('')}</ul></details>` : '';
     const open = wishes.filter(w => !['done', 'declined'].includes(w.status)), closed = wishes.filter(w => ['done', 'declined'].includes(w.status));
     showPaged('wish', 'wishList', open, w => `<div class="rep" data-wish="${w.id}"><div class="small muted">${esc(w.ts)}　${w.seat} 號 ${esc(w.nick || '')}　⭐ ${w.votes}　<span class="pill p-mute">${WISH_ST[w.status] || w.status}</span></div>
       <div><b>${esc(w.text)}</b></div>${w.image ? `<a href="${w.image}" target="_blank" rel="noopener"><img src="${w.image}" alt="學生畫的圖" loading="lazy" style="max-width:200px;border-radius:10px;margin:6px 0"></a>` : ''}
