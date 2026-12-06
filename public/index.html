@@ -931,7 +931,7 @@ function mascot(mood, outfit){
   return `<svg class="mascot${pet ? ' withpet' : ''}" viewBox="0 -4 ${pet ? 160 : 120} 128" aria-hidden="true">
     ${BGS[o.bg] ? BGS[o.bg](pet ? 160 : 120) : ''}
     <ellipse cx="60" cy="118" rx="38" ry="5" fill="rgba(74,69,102,.12)"/>
-    ${flag}${earDefs}${hair[0]}${sp.back(body, arm, ear)}${arms}
+    ${earDefs}${hair[0]}${sp.back(body, arm, ear)}${arms}${flag}
     ${sp.full ? sp.full.body(body, belly, arm) : `<path d="M18 92 C18 50 36 34 60 34 C84 34 102 50 102 92 C102 112 84 118 60 118 C36 118 18 112 18 92 Z" fill="${body}"/><ellipse cx="60" cy="98" rx="26" ry="18" fill="${belly}"/>`}
     ${sp.skin ? sp.skin(body, arm) : ''}
     ${doll || bottom + coat}${sticker}
