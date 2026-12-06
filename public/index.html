@@ -1571,7 +1571,7 @@ $('shopSaves').addEventListener('click', async e => {
 let fGrid = null, fPen = 2, fDown = false;
 function renderFlag(){
   const f = state.flag || {};
-  if (!fGrid) fGrid = (f.pending || f.grid || '0'.repeat(64)).split('');
+  if (!fGrid) fGrid = (f.pending || f.last || f.grid || '0'.repeat(64)).split('');  // 被退回的話帶出上次畫的圖
   const rs = f.result;
   $('shopFlag').innerHTML = `<p class="small">用 8×8 的格子畫一面自己的旗子，按「送審」。<b>老師審核通過才會扣 ${f.price || 50} 金幣</b>、旗子才會出現；沒通過不扣錢，可以重畫。</p>`
     + (f.grid ? `<p class="small">✅ 你現在的旗子：到「👕 衣櫃」的「旗子」選「我的旗子」就能插上。</p>` : '')

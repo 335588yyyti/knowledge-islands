@@ -1253,9 +1253,11 @@ API.loadOutfit = async (ctx, cred, idx) => {
 const FLAG_PRICE = 50;
 /** 學生的旗子：通過的、審核中的、最近一次還沒看過的審核結果 */
 async function flagState(ctx, cls, s) {
-  const rows = await ctx.all("SELECT * FROM flags WHERE class_code = ? AND seat = ? AND (status = 'pending' OR seen = 0) ORDER BY id DESC LIMIT 3", cls.code, s.seat);
-  const p = rows.find(r => r.status === 'pending'), d = rows.find(r => r.status !== 'pending');
-  return { grid: s.flag || '', price: FLAG_PRICE, pending: p ? p.grid : '', result: d ? { id: d.id, status: d.status, note: d.note } : null };
+  const rows = await ctx.all('SELECT * FROM flags WHERE class_code = ? AND seat = ? ORDER BY id DESC LIMIT 3', cls.code, s.seat);
+  const p = rows.find(r => r.status === 'pending'), d = rows.find(r => r.status !== 'pending' && !r.seen);
+  // last：最近一次被退回的圖，打開編輯器時帶出來，改一改再送就好，不用整面重畫
+  return { grid: s.flag || '', price: FLAG_PRICE, pending: p ? p.grid : '', last: rows[0] && rows[0].status === 'rejected' ? rows[0].grid : '',
+    result: d ? { id: d.id, status: d.status, note: d.note } : null };
 }
 API.submitFlag = async (ctx, cred, grid) => {
   const { cls, s } = await auth(ctx, cred, false);

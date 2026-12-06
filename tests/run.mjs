@@ -1023,6 +1023,7 @@ try {
     const fl = (await call('tFlags', pw, 'DEMO')).ok;
     assert.ok((await call('tReviewFlag', pw, fl[0].id, false, '再畫大一點')).ok);
     assert.equal((await call('studentLogin', c2)).ok.flag.result.status, 'rejected');
+    assert.equal((await call('studentLogin', c2)).ok.flag.last, g1, '退回後帶出上次畫的圖');
     await call('submitFlag', c2, g1);
     const fl2 = (await call('tFlags', pw, 'DEMO')).ok.find(f => f.status === 'pending');
     // Claude 讀得到待審核的旗子（含調色盤），寫建議；老師後台看得到建議
