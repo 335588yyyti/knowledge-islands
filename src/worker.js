@@ -8,7 +8,11 @@
  * 回覆：{ "ok": 結果 } 或 { "err": "錯誤訊息" }
  */
 
-const SUBJECTS = ['國語', '數學', '自然', '社會', '英文'];
+const SUBJECTS = ['國語', '數學', '自然', '社會', '英文', '綜合活動'];
+// 「五島通航」「素養五島」只算原本五科（綜合活動 12/7 新增，不讓徽章變難）
+const CORE5 = SUBJECTS.slice(0, 5);
+// 畢業旅行：單元名稱以這個開頭的是行前須知（第一回、第二回、第三回）
+const TRIP_PREFIX = '戶外教育行前須知';
 const COMMON = '通用';
 const MAX_FAILS = 5;          // 密碼連續錯幾次就暫時鎖住
 const LOCK_MS = 10 * 60e3;    // 鎖住 10 分鐘
@@ -444,6 +448,9 @@ const BADGES = [
   { id: 'litfive', group: '挑戰', icon: '🌺', name: '素養五島', desc: '五科的素養島，都至少有一組題組每一題最近一次都答對' },
   { id: 'explorer5', series: 'explorer', tier: 1, group: '挑戰', icon: '🔭', name: '小小探險家', desc: '完成 5 個延伸冒險' },
   { id: 'explorer15', series: 'explorer', tier: 2, group: '挑戰', icon: '🏕️', name: '探險隊長', desc: '完成 10 個延伸冒險' },
+  { id: 'trip1', series: 'trip', tier: 1, group: '挑戰', icon: '🗺️', name: '行前預習', desc: '戶外教育行前須知，任 1 回精熟' },
+  { id: 'trip2', series: 'trip', tier: 2, group: '挑戰', icon: '🧭', name: '守規達人', desc: '戶外教育行前須知，任 2 回精熟' },
+  { id: 'trip3', series: 'trip', tier: 3, group: '挑戰', icon: '🎒', name: '出發通行證', desc: '戶外教育行前須知三回全部精熟，準備好出發了！' },
   { id: 'perfect', group: '挑戰', icon: '🎯', name: '百發百中', desc: '一整回合每一題都答對（那一回合要有 8 題以上）' },
   { id: 'lighthouse', group: '挑戰', icon: '🗼', name: '燈塔全對', desc: '燈塔挑戰一整回合每一題都答對，一題都沒錯（那一回合要有 5 題以上）' },
   { id: 'exam', group: '挑戰', icon: '🚩', name: '備戰完成', desc: '在段考衝刺島過關' },
@@ -866,17 +873,20 @@ async function awardBadges(ctx, cls, s, st, ev) {
     master1: mastered >= 1, master5: mastered >= 5, master10: mastered >= 10, master20: mastered >= 20, master30: mastered >= 30, master50: mastered >= 50,
     longmem1: s.longmem >= 1, longmem10: s.longmem >= 10, longmem30: s.longmem >= 30,
     unitperfect: st.units.some(u => u.total >= 5 && u.remembered === u.total),
-    allfive: SUBJECTS.every(sj => subj(sj).some(u => u.level === MASTER)),
+    allfive: CORE5.every(sj => subj(sj).some(u => u.level === MASTER)),
     rescue10: s.rescued >= 10, rescue50: s.rescued >= 50, rescue100: s.rescued >= 100, rescue200: s.rescued >= 200,
     reader10: s.passage_right >= 10, reader30: s.passage_right >= 30, reader60: s.passage_right >= 60,
     prepared: !!ex && ex.total >= 5 && ex.mastered / ex.total >= 0.7, prepared90: !!ex && ex.total >= 5 && ex.mastered / ex.total >= 0.9,
-    litfive: SUBJECTS.every(sj => st.literacy && st.literacy[sj] && st.literacy[sj].allRight >= 1),
+    litfive: CORE5.every(sj => st.literacy && st.literacy[sj] && st.literacy[sj].allRight >= 1),
     explorer5: explored >= 5, explorer15: explored >= 10,
     detective1: detective >= 1, detective3: detective >= 3, bughunt1: (s.bugs || 0) >= 1, bughunt3: (s.bugs || 0) >= 3,
     comeback: !!ev.comeback, review: !!ev.review, perfect: !!ev.perfect, exam: !!ev.exam,
     climb: !!ev.climb, clearwrong: !!ev.clearwrong, concept: !!ev.concept, groupall: !!ev.groupall, lighthouse: !!ev.lighthouse
   };
   SUBJECTS.forEach(sj => { const us = subj(sj); cond['isle_' + sj] = us.length >= 2 && us.every(u => u.level === MASTER); });
+  // 畢業旅行：行前須知精熟幾回（三回全部精熟＝出發通行證）
+  const trip = st.units.filter(u => u.unit.startsWith(TRIP_PREFIX)), tripM = trip.filter(u => u.level === MASTER).length;
+  Object.assign(cond, { trip1: tripM >= 1, trip2: tripM >= 2, trip3: trip.length >= 3 && tripM === trip.length });
   const fresh = BADGES.filter(b => cond[b.id] && !have.has(b.id));
   if (fresh.length) await ctx.batch(fresh.map(b => ctx.stmt('INSERT OR IGNORE INTO badges (class_code, seat, badge, day) VALUES (?,?,?,?)', cls.code, s.seat, b.id, today())));
   if (ev.prog) {
@@ -896,10 +906,11 @@ async function awardBadges(ctx, cls, s, st, ev) {
     const wk = [0, 1, 2, 3, 4].filter(i => days.has(new Date(monday.getTime() + i * 864e5).toISOString().slice(0, 10))).length;
     add([['week5', 5]], wk, '天（這週一到週五）');
     add([['month15', 15]], [...days].filter(d => d.slice(0, 7) === today().slice(0, 7)).length, '天（這個月）');
-    const mSub = SUBJECTS.filter(sj => subj(sj).some(u => u.level === MASTER)).length;
+    const mSub = CORE5.filter(sj => subj(sj).some(u => u.level === MASTER)).length;
     add([['allfive', 5]], mSub, '科至少精熟 1 個單元');
-    add([['litfive', 5]], SUBJECTS.filter(sj => st.literacy && st.literacy[sj] && st.literacy[sj].allRight >= 1).length, '科素養題組全對');
-    SUBJECTS.forEach(sj => { const us = subj(sj); add([['isle_' + sj, Math.max(2, us.length)]], us.filter(u => u.level === MASTER).length, '個單元精熟'); });
+    add([['litfive', 5]], CORE5.filter(sj => st.literacy && st.literacy[sj] && st.literacy[sj].allRight >= 1).length, '科素養題組全對');
+    CORE5.forEach(sj => { const us = subj(sj); add([['isle_' + sj, Math.max(2, us.length)]], us.filter(u => u.level === MASTER).length, '個單元精熟'); });
+    if (trip.length) add([['trip1', 1], ['trip2', 2], ['trip3', Math.max(3, trip.length)]], tripM, '回行前須知精熟');
     const best = st.units.filter(u => u.total >= 5).sort((a, b) => b.remembered / b.total - a.remembered / a.total)[0];
     if (best) add([['unitperfect', best.total]], best.remembered, '題記住（最接近的單元：' + best.unit + '）');
     if (ex && ex.total >= 5) add([['prepared', 70], ['prepared90', 90]], Math.floor(ex.mastered / ex.total * 100), '%（考試範圍最近一次答對）');
@@ -1658,13 +1669,30 @@ API.tMastery = async (ctx, pw, code) => {
   });
   const rows = students.map(st => {
     const lv = {}, review = [];
-    finishLevels(unitLevels(pool, hBy[st.seat] || {}), hadBy[st.seat]).forEach(u => { lv[u.key] = u.level; if (u.review) review.push(u.key); });
-    return { seat: st.seat, nick: st.nick, isTest: !!st.is_test, levels: lv, review };
+    const rem = {};  // 畢旅單元：記住幾題（老師的「畢旅準備」表用）
+    finishLevels(unitLevels(pool, hBy[st.seat] || {}), hadBy[st.seat]).forEach(u => { lv[u.key] = u.level; if (u.review) review.push(u.key); if (u.unit.startsWith(TRIP_PREFIX)) rem[u.key] = u.remembered; });
+    return { seat: st.seat, nick: st.nick, isTest: !!st.is_test, levels: lv, review, rem };
   });
   return {
     units: order.map(k => { const u = base.find(x => x.key === k); return { key: k, subject: u.subject, unit: u.unit, total: u.total, mastered: rows.filter(r => !r.isTest && r.levels[k] === MASTER).length }; }),
     students: rows
   };
+};
+
+/* ---------- 單元參考資料：例如戶外教育行前須知全文，給學生答題時查證 ----------
+ * 存在資料庫（不放程式裡，內容有學校、行程等資料），只有登入的學生讀得到。prefix：單元名稱以它開頭的都用這份 */
+API.xSetUnitDoc = async (ctx, prefix, title, body) => {
+  checkImport(ctx);
+  prefix = str(prefix, 40); if (!prefix) fail('缺少單元名稱。');
+  await ctx.run('INSERT INTO unit_docs (prefix, title, body) VALUES (?,?,?) ON CONFLICT(prefix) DO UPDATE SET title = excluded.title, body = excluded.body', prefix, str(title, 60), str(body, 20000));
+  return true;
+};
+API.unitDoc = async (ctx, cred, unit) => {
+  await auth(ctx, cred, false);
+  const rows = await ctx.all('SELECT * FROM unit_docs');
+  const d = rows.find(r => String(unit || '').startsWith(r.prefix));
+  if (!d) fail('這個單元沒有參考資料。');
+  return { title: d.title, body: d.body };
 };
 
 /* ---------- 單元管理（課程進度表） ---------- */

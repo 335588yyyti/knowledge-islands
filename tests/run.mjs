@@ -420,7 +420,7 @@ try {
     assert.ok(r.badges.some(b => b.id === 'exam'));
     const st = (await call('studentLogin', c4)).ok;
     assert.ok(st.badges.includes('comeback') && st.badges.includes('exam'));
-    assert.equal(st.badgeList.length, 61);
+    assert.equal(st.badgeList.length, 64);
     const d = (await call('tDashboard', PW, 'DEMO')).ok.students.find(x => x.seat === 3);
     assert.ok(d.badges.length >= 2);
   });
@@ -432,7 +432,7 @@ try {
     await p.fill('#iSeat', '2'); await p.fill('#iPin', '2222'); await p.click('#bLogin'); await p.waitForSelector('#vMap:not(.hidden)'); await closeNews(p);
     await p.click('#bBadges'); await p.waitForSelector('#vBadges:not(.hidden)');
     assert.ok(await p.locator('.bcard.got').count() >= 2);
-    assert.equal(await p.locator('.bcard').count(), 32);  // 61 個徽章，系列合成一張卡片後是 32 張
+    assert.equal(await p.locator('.bcard').count(), 33);  // 64 個徽章，系列合成一張卡片後是 33 張
     // 系列卡片直接列出每一階的名字（例如連續天數系列的「航海王」），點開看得到可以解鎖的衣服
     assert.match(await p.textContent('[data-series="streak"]'), /小火苗 → 一週不間斷 → 穩定航行 → 航海王 → 乘風破浪/);
     await p.click('[data-series="streak"]'); await p.waitForSelector('.bpop');
@@ -589,7 +589,7 @@ try {
   });
   await step('徽章排行榜：只比徽章數，老師可以關掉', async () => {
     const r = (await call('leaderboard', { code: 'DEMO', seat: 3, pin: '3333' })).ok;
-    assert.equal(r.total, 61);
+    assert.equal(r.total, 64);
     assert.ok(r.rows.some(x => x.me));
     assert.ok(r.rows.every((x, i) => i === 0 || r.rows[i - 1].n >= x.n));
     const p = await page('/?c=DEMO');
@@ -656,7 +656,7 @@ try {
     const st = (await call('studentLogin', { code: 'DEMO', seat: 3, pin: '3333' })).ok;
     const cid = st.badges.find(x => x.startsWith('c:'));
     assert.ok(cid); assert.equal(st.badgeNotes[cid], '幫忙整理圖書角');
-    assert.equal(st.badgeList.length, 62);
+    assert.equal(st.badgeList.length, 65);
     const p = await page('/?c=DEMO');
     await p.fill('#iSeat', '3'); await p.fill('#iPin', '3333'); await p.click('#bLogin'); await p.waitForSelector('#vMap:not(.hidden)'); await closeNews(p);
     await p.click('#bBadges'); await p.waitForSelector('#vBadges:not(.hidden)');
@@ -1132,6 +1132,39 @@ try {
     await t.click('#bQrBig'); await t.waitForSelector('#qrBig .big img, #qrBig .big canvas', { state: 'attached' });
     assert.match(await t.textContent('#qrBig'), /\?c=DEMO/);
     await t.click('#qrClose'); assert.equal(await t.$('#qrBig'), null);
+  });
+  await step('綜合活動島：畢旅行前須知、查行前須知、出發通行證、老師的畢旅準備表', async () => {
+    const xx = async (fn, ...args) => (await (await fetch(BASE + '/api/' + fn, { method: 'POST', headers: { 'x-import-token': IMPORT_TOKEN }, body: JSON.stringify({ args }) })).json());
+    const units = ['第一回（壹）', '第二回（貳＋參）', '第三回（情境判斷）'].map(n => '戶外教育行前須知 ' + n);
+    const head = '版本\t年級\t學期\t科目\t單元\t觀念\t題型\t題目\t選項A\t選項B\t選項C\t選項D\t答案\t解析\t情境\n';
+    const tsv = head + units.flatMap((u, i) => [1, 2].map(k => ['', 6, '上', '綜合活動', u, '最高原則', '是非', `畢旅測試題 ${i}-${k}`, '', '', '', '', 'O', '依據【最高原則】', ''].join('\t'))).join('\n');
+    assert.equal((await xx('xImportQuestions', tsv)).ok.added, 6);
+    const keys = units.map(u => '通用｜6上｜綜合活動｜' + u);
+    const pw = 'new-pass-1';  // 前面的測試改過老師密碼
+    const before = (await call('tDashboard', pw, 'DEMO')).ok.cls.units;
+    await call('tSaveClass', pw, 'DEMO', { units: before.concat(keys) });
+    assert.ok((await xx('xSetUnitDoc', '戶外教育行前須知', '戶外教育行前須知', '★ 最高原則：安全、尊重、負責\n壹、手機注意事項')).ok);
+    const c3 = { code: 'DEMO', seat: 3, pin: '3333' };
+    assert.match((await call('unitDoc', c3, units[0])).ok.body, /安全、尊重、負責/);
+    assert.match((await call('unitDoc', { code: 'DEMO', seat: 3, pin: '0000' }, units[0])).err, /密碼/, '沒登入讀不到');
+    const p = await page('/?c=DEMO');
+    await p.fill('#iSeat', '3'); await p.fill('#iPin', '3333'); await p.click('#bLogin'); await p.waitForSelector('#vMap:not(.hidden)'); await closeNews(p);
+    assert.match(await p.textContent('[data-island="綜合活動"]'), /綜合活動島[\s\S]*出發通行證 0 \/ 3 回/);
+    await p.click('[data-island="綜合活動"]'); await p.click('#bTripDoc');
+    await p.waitForFunction(() => document.body.textContent.includes('安全、尊重、負責'));
+    // 三回都記住（兩個不同的日子答對）→ 打開徽章牆就拿到出發通行證
+    const ids = (await call('tQuestions', pw, { q: '畢旅測試題' })).ok.rows.map(q => q.id);
+    const sql = ids.map(id => `INSERT OR REPLACE INTO progress (class_code, seat, qid, last_ok, right_days, last_right_day, last_day) VALUES ('DEMO', 3, '${id}', 1, 2, '2026-11-20', '2026-11-20')`).join('; ') + "; UPDATE students SET total = total + 1 WHERE class_code = 'DEMO' AND seat = 3";
+    execSync(`npx wrangler d1 execute DB --local --persist-to ${dir} --command "${sql}"`, { stdio: 'ignore' });
+    const cb = (await call('checkBadges', c3)).ok;
+    assert.ok(['trip1', 'trip2', 'trip3'].every(b => cb.badges.includes(b)), '拿到出發通行證');
+    const m = (await call('tMastery', pw, 'DEMO')).ok;
+    assert.equal(m.students.find(x => x.seat === 3).rem[keys[0]], 2);
+    await t.click('[data-tab="tMastery"]');
+    await t.waitForFunction(() => /全班已有 \d+ \/ \d+ 人拿到出發通行證/.test(document.querySelector('#tripSum').textContent));
+    assert.match(await t.textContent('#tripTbl'), /🎒 拿到了/);
+    await call('tSaveClass', pw, 'DEMO', { units: before });
+    await t.click('[data-tab="tClass"]');  // 下一個測試在「班級管理」
   });
   await step('建立新的一屆', async () => {
     await t.click('#newClsBox summary');

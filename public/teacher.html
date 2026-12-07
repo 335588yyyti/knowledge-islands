@@ -185,7 +185,7 @@ ol.hard{padding-left:20px;margin:0} ol.hard li{margin-bottom:8px;white-space:nor
         <p class="muted small">公告會顯示在學生地圖的最上方。指定任務的島會排到第一個，並標上「老師的任務」。不需要時清空、選「沒有任務」就好。</p>
         <textarea id="nText" maxlength="120" placeholder="例如：本週重點是分數除法，先去錯題礁把錯題救回來！（最多 120 字）" style="min-height:70px;font-family:var(--f-body)"></textarea>
         <div class="row" style="margin-top:6px"><label class="small">公告顯示到 <input type="date" id="nUntil"> 這天為止（空白代表一直顯示）</label> <span class="small muted" id="nUntilMsg"></span></div>
-        <div class="row" style="margin-top:8px"><label class="small">指定任務島 <select id="nMission"><option value="">沒有任務</option><option>國語</option><option>數學</option><option>自然</option><option>社會</option><option>英文</option><option value="素養">素養島</option><option value="錯題">錯題礁</option><option value="綜合">燈塔挑戰</option><option value="段考">段考衝刺島</option></select></label>
+        <div class="row" style="margin-top:8px"><label class="small">指定任務島 <select id="nMission"><option value="">沒有任務</option><option>國語</option><option>數學</option><option>自然</option><option>社會</option><option>英文</option><option>綜合活動</option><option value="素養">素養島</option><option value="錯題">錯題礁</option><option value="綜合">燈塔挑戰</option><option value="段考">段考衝刺島</option></select></label>
           <button class="btn" id="bSaveNotice">儲存公告與任務</button></div>
       </div>
       <div class="panel">
@@ -204,7 +204,7 @@ ol.hard{padding-left:20px;margin:0} ol.hard li{margin-bottom:8px;white-space:nor
           <textarea id="uImport" placeholder="（灰色字是格式範例，請貼上你的單元表）&#10;6	上	數學	第一單元 ○○○○&#10;6	上	國語	第一課 ○○○○" style="min-height:110px"></textarea>
           <div class="row" style="margin-top:8px"><span class="small muted">版本空白時，依這班各科的版本。</span><button class="btn" id="bUImport">匯入單元</button><span class="small" id="uImportMsg"></span></div>
           <h4>新增一個單元</h4>
-          <div class="row"><select id="uSubj"><option>國語</option><option>數學</option><option>自然</option><option>社會</option><option>英文</option></select>
+          <div class="row"><select id="uSubj"><option>國語</option><option>數學</option><option>自然</option><option>社會</option><option>英文</option><option>綜合活動</option></select>
             <input id="uName" maxlength="60" placeholder="單元名稱，例如：第三課 分數除法" style="flex:1 1 220px"><button class="btn2" id="bUAdd">新增</button></div>
           <p class="muted small" id="uAddHint"></p>
         </details>
@@ -234,7 +234,7 @@ ol.hard{padding-left:20px;margin:0} ol.hard li{margin-bottom:8px;white-space:nor
           <p class="muted small">填好後按「複製提示詞」，貼到 Claude 等 AI 工具，再把它產生的表格貼到右邊匯入。匯入前請先看過一遍題目和答案。</p>
           <div class="row"><select id="aVer" class="verSel" aria-label="版本"></select><select id="aGrade"><option>6</option><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select>
             <select id="aSem"><option>上</option><option>下</option></select>
-            <select id="aSubj"><option>國語</option><option>數學</option><option>自然</option><option>社會</option><option>英文</option></select>
+            <select id="aSubj"><option>國語</option><option>數學</option><option>自然</option><option>社會</option><option>英文</option><option>綜合活動</option></select>
             <select id="aMode" aria-label="題目類型"><option value="normal">一般題</option><option value="literacy">素養題</option></select>
             <label class="small"><input id="aCount" type="number" value="10" min="1" max="30" style="width:64px" aria-label="題數"> 題</label></div>
           <p class="small muted" id="aModeHint" style="margin:6px 0 0">一般題：一題一題獨立出題。</p>
@@ -275,9 +275,15 @@ ol.hard{padding-left:20px;margin:0} ol.hard li{margin-bottom:8px;white-space:nor
     </section>
 
     <section id="tMastery" class="hidden">
+      <div class="panel hidden" id="tripPanel">
+        <h2>🎒 畢旅準備</h2>
+        <p class="muted small">戶外教育行前須知三回都精熟（每回 9 成題目在兩個不同的日子答對），就拿到「🎒 出發通行證」徽章。進度最少的排在最前面。</p>
+        <p id="tripSum"></p>
+        <div class="tbl"><table id="tripTbl"></table></div>
+      </div>
       <div class="panel">
         <h2>精熟總覽</h2>
-        <p class="muted small">規則只有一條：<b>同一題在兩個不同的日子都答對，就算記住了</b>（不限定隔天）。記住 3 成＝長葉、6 成＝茁壯、9 成＝精熟，有練習但還不到 3 成＝發芽。精熟過就一直算精熟。已精熟的單元超過 21 天沒練會標「該複習」（等級不會被扣）。只列出「教學進度」已勾選的單元。</p>
+        <p class="muted small">規則只有一條：<b>同一題在兩個不同的日子都答對，就算記住了</b>（不限定隔天）。記住 3 成＝長葉、6 成＝茁壯、9 成＝精熟（畢旅的行前須知三回都精熟，學生會拿到「🎒 出發通行證」，最上面的「畢旅準備」表看得到全班進度），有練習但還不到 3 成＝發芽。精熟過就一直算精熟。已精熟的單元超過 21 天沒練會標「該複習」（等級不會被扣）。只列出「教學進度」已勾選的單元。</p>
         <div class="legend"><span class="lvc l0">－ 未練習</span><span class="lvc l1">發芽</span><span class="lvc l2">長葉</span><span class="lvc l3">茁壯</span><span class="lvc l4">精熟</span><span class="lvc l5">該複習</span></div>
         <div class="tbl" style="margin-top:10px"><table id="mTbl" class="mgrid"></table></div>
       </div>
@@ -294,7 +300,7 @@ ol.hard{padding-left:20px;margin:0} ol.hard li{margin-bottom:8px;white-space:nor
           <div class="row"><button class="btn2" id="bNewQ">新增一題</button><button class="btn2" id="bExpQ">匯出全部題目（Excel）</button></div></div>
         <div class="row" style="margin-top:12px">
           <select id="fVer"><option value="">全部版本</option></select>
-          <select id="fSubj"><option value="">全部科目</option><option>國語</option><option>數學</option><option>自然</option><option>社會</option><option>英文</option></select>
+          <select id="fSubj"><option value="">全部科目</option><option>國語</option><option>數學</option><option>自然</option><option>社會</option><option>英文</option><option>綜合活動</option></select>
           <select id="fUnit" style="max-width:280px"><option value="">全部單元</option></select>
           <input id="fQ" placeholder="搜尋題目、單元、觀念" style="flex:1;min-width:160px"><button class="btn2" id="bFind">查詢</button>
         </div>
@@ -308,7 +314,7 @@ ol.hard{padding-left:20px;margin:0} ol.hard li{margin-bottom:8px;white-space:nor
           <label class="small">版本 <select id="qVer" class="verSel"></select></label>
           <label class="small">年級 <select id="qGrade"><option>6</option><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></label>
           <label class="small">學期 <select id="qSem"><option>上</option><option>下</option></select></label>
-          <label class="small">科目 <select id="qSubj"><option>國語</option><option>數學</option><option>自然</option><option>社會</option><option>英文</option></select></label>
+          <label class="small">科目 <select id="qSubj"><option>國語</option><option>數學</option><option>自然</option><option>社會</option><option>英文</option><option>綜合活動</option></select></label>
           <label class="small">題型 <select id="qType"><option>選擇</option><option>是非</option><option>填空</option></select></label>
         </div>
         <div class="row" style="margin-top:8px"><input id="qUnit" placeholder="單元" style="flex:1;min-width:160px"><input id="qConcept" placeholder="觀念（例如：通分）" style="flex:1;min-width:160px"></div>
@@ -1109,6 +1115,19 @@ async function loadMastery(){
         return `<td class="lvc l${rv ? 5 : lv}" title="${esc(u.unit)}：${name[lv]}${rv ? '，該複習了' : ''}">${rv ? '該複習' : label[lv]}</td>`;
       }).join('') + '<td class="num"><b>' + m.units.filter(u => st.levels[u.key] === 4).length + '</b></td></tr>').join('') +
       '<tr class="sum"><td colspan="2">全班精熟人數<br><span class="small muted">不含測試帳號</span></td>' + m.units.map(u => `<td class="num">${u.mastered}</td>`).join('') + '<td></td></tr></tbody>';
+    // 畢旅準備：行前須知各回記住幾題、精熟了沒
+    const tu = m.units.filter(u => u.unit.startsWith('戶外教育行前須知'));
+    $('tripPanel').classList.toggle('hidden', !tu.length);
+    if (tu.length){
+      const ss = m.students.filter(st => !st.isTest), done = st => tu.every(u => st.levels[u.key] === 4);
+      const score = st => tu.reduce((a, u) => a + (st.rem[u.key] || 0) / u.total, 0);
+      $('tripSum').innerHTML = `全班已有 <b>${ss.filter(done).length} / ${ss.length}</b> 人拿到出發通行證`;
+      $('tripTbl').innerHTML = '<thead><tr><th>座號</th><th>暱稱</th>' + tu.map(u => `<th>${esc(u.unit.replace('戶外教育行前須知', '').trim())}</th>`).join('') + '<th>出發通行證</th></tr></thead><tbody>'
+        + ss.slice().sort((a, b) => score(a) - score(b)).map(st => '<tr><td>' + st.seat + '</td><td>' + (esc(st.nick) || '—') + '</td>' + tu.map(u => {
+          const r = st.rem[u.key] || 0, ok = st.levels[u.key] === 4;
+          return `<td class="${ok ? 'lvc l4' : ''}">${ok ? '🌳 精熟' : r + ' / ' + u.total + ' 題'}</td>`;
+        }).join('') + `<td>${done(st) ? '🎒 拿到了' : '<span class="muted">還沒</span>'}</td></tr>`).join('') + '</tbody>';
+    }
   }catch(e){ toast(e.message); }
 }
 

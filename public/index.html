@@ -588,8 +588,10 @@ label{display:block;font-weight:800;margin-bottom:6px}
 <script>
 const SUBJ = [
   {k:'國語', ch:'國', c:'#ff9f80', d:'#ef7f5f'}, {k:'數學', ch:'數', c:'#7cc2ff', d:'#549fe0'}, {k:'自然', ch:'自', c:'#6fd3a0', d:'#45b37d'},
-  {k:'社會', ch:'社', c:'#ffc94d', d:'#e4a823'}, {k:'英文', ch:'英', c:'#b39cf5', d:'#8e72e0'}
+  {k:'社會', ch:'社', c:'#ffc94d', d:'#e4a823'}, {k:'英文', ch:'英', c:'#b39cf5', d:'#8e72e0'}, {k:'綜合活動', ch:'綜', c:'#f5a3c7', d:'#e07aa8'}
 ];
+/* 畢業旅行：行前須知（單元名稱開頭）、出發日 */
+const TRIP = { prefix: '戶外教育行前須知', day: '2027-01-11' };
 const SC = Object.fromEntries(SUBJ.map(s => [s.k, s]));
 let cred = null, state = null, round = null;
 
@@ -1262,7 +1264,7 @@ function renderMap(){
       ${isF ? '<span class="fribbon">⭐ 主力島・金幣×' + fo.rate + '</span>' : ''}${islandSvg(sj, i, locked)}<div class="name">${sj.k}島</div>
       <div class="meta">${locked ? '還在睡覺，等老師開放' : '記住 ' + it.mastered + ' / ' + it.total + ' 題'}</div>
       ${locked ? '' : '<div class="meta">🌳 精熟 ' + (it.masteredUnits || 0) + ' / ' + (it.units || 0) + ' 單元</div>'}
-      ${!locked && it.links ? '<div class="meta">🧭 ' + it.links + ' 個延伸冒險</div>' : ''}
+      ${!locked && it.links ? '<div class="meta">🧭 ' + it.links + ' 個延伸冒險</div>' : ''}${locked ? '' : tripMeta(sj.k)}
       <div class="bar"><i style="width:${pct}%;background:${sj.c}"></i></div></button>`);
   });
   cards.push(...focusCards, ...otherCards);
@@ -1308,6 +1310,25 @@ function openPick(title, items, note){
     if (b && b.dataset.go) startRound(b.dataset.go);
   });
 }
+/** 畢旅倒數：綜合活動島上顯示「距離畢旅還有幾天｜出發通行證幾回」 */
+function tripMeta(sj){
+  const tu = (state.units || []).filter(u => u.subject === sj && u.unit.startsWith(TRIP.prefix));
+  if (!tu.length) return '';
+  const left = Math.ceil((Date.parse(TRIP.day + 'T00:00:00+08:00') - Date.now()) / 864e5), m = tu.filter(u => u.level === 4).length;
+  return `<div class="meta">🎒 ${left > 0 ? '距離畢旅還有 ' + left + ' 天｜' : ''}出發通行證 ${m} / ${tu.length} 回</div>`;
+}
+/** 單元參考資料（例如行前須知全文）：讀一次就記著 */
+const docCache = {};
+async function showDoc(unit){
+  try{
+    const d = docCache[unit] || (docCache[unit] = await api('unitDoc', cred, unit));
+    const box = document.createElement('div'); box.id = 'pick';
+    const body = esc(d.body).split('\n').map(l => /^[★壹貳參◆]|^[一二三四五六七八九十]+、/.test(l.trim()) ? '<b>' + l + '</b>' : l).join('<br>');
+    box.innerHTML = `<div class="box" role="dialog" aria-label="${esc(d.title)}" style="max-height:85vh;overflow:auto;text-align:left"><h3>📄 ${esc(d.title)}</h3><div class="small" style="line-height:1.7">${body}</div><button class="btn soft" data-close>關閉</button></div>`;
+    document.body.appendChild(box);
+    box.addEventListener('click', e => { if (e.target === box || e.target.closest('[data-close]')) box.remove(); });
+  }catch(e){ alert(e.message); }
+}
 // 科目島：可以全部單元混合，也可以只練一課
 function pickUnit(sj){
   const LV = ['', '🌱 發芽', '🌿 長葉', '🪴 茁壯', '🌳 精熟'];
@@ -1315,6 +1336,9 @@ function pickUnit(sj){
   openPick(sj + '島：想練哪裡？', [{ v: sj, label: '全部單元混合', small: '推薦：混著練，記得最久', main: true }]
     .concat(us.map(u => ({ v: '單元:' + u.key, label: u.unit, small: (state.exam && state.exam.units && !state.exam.units.includes(u.key) ? '考試範圍外・金幣×' + ((state.focus || {}).outside ?? 0.5) + '・' : state.exam ? '📚 考試範圍・' : '') + (u.review ? '⏰ 該複習・' : '') + (LV[u.level] || '還沒練') + '・記住 ' + u.remembered + ' / ' + u.total })))
     , '素養題組不在這裡，請到素養島練。');
+  const tu = us.find(u => u.unit.startsWith(TRIP.prefix));
+  if (tu) $('pick').querySelector('.list').insertAdjacentHTML('beforeend', '<button class="lp" type="button" id="bTripDoc"><span>📄 看行前須知</span><small>答題前可以先讀一讀，答錯也可以回來查</small></button>');
+  if (tu) $('bTripDoc').addEventListener('click', e => { e.stopPropagation(); showDoc(tu.unit); });
 }
 // 素養島：先選科目（或全部混合）
 function pickLiteracy(){
@@ -1465,6 +1489,7 @@ function answer(a, el){
   $('qFb').innerHTML = `<div class="fb ${ok?'ok':'no'}"><div class="talk"><span class="bob">${mascot(ok ? 'cheer' : 'oops')}</span><div class="say">
     <h3>${ok && prev && prev.retry ? '第二次答對了！拿一半金幣' : ok ? pick(YAY) : pick(OOPS)}</h3>
     ${hide ? '' : (ok ? '' : '<p>正確答案：<b>' + esc(answerLabel(q)) + '</b></p>') + (q.explain ? '<p>' + esc(q.explain) + '</p>' : '') + `<p class="small"><a href="${searchUrl(q)}" target="_blank" rel="noopener">${q.subject === '國語' ? '🔎 查國語辭典簡編本' : '🔎 Google 查查看'}</a></p>`}${guardHtml}</div></div></div>`;
+  if (q.unit.startsWith(TRIP.prefix) && !hide){ const a = $('qFb').querySelector('.say a[target]'); if (a){ a.removeAttribute('href'); a.removeAttribute('target'); a.textContent = '📄 查行前須知'; a.style.cursor = 'pointer'; a.onclick = () => showDoc(q.unit); } }
   if (hide){ const last = round.i === round.qs.length - 1; $('bNext').textContent = last ? '看結果' : '下一題'; $('bNext').classList.remove('hidden'); $('bNext').focus(); renderDots(); return; }
   const lab = x => q.type === '選擇' ? (q.options['ABCD'.indexOf(x)] || x) : x;
   const mine = prev && prev.retry ? '第一次 ' + lab(prev.first) + '・第二次 ' + lab(a) : lab(a);  // 回報時讓老師看到學生的作答
