@@ -426,11 +426,21 @@ const BADGES = [
   { id: 'longmem10', series: 'longmem', tier: 2, group: '精熟', icon: '🧠', name: '記憶小達人', desc: '隔了 21 天以上再答還答對的題目，累積 10 題' },
   { id: 'longmem30', series: 'longmem', tier: 3, group: '精熟', icon: '🧠', name: '記憶大師', desc: '隔了 21 天以上再答還答對的題目，累積 30 題' },
   { id: 'unitperfect', group: '精熟', icon: '💯', name: '完美單元', desc: '一個單元的每一題都記住了（那個單元要有 5 題以上，素養題組不算）' },
-  { id: 'isle_國語', group: '精熟', icon: '📜', name: '國語島主', desc: '國語島目前開放的單元，一個不漏全部精熟' },
-  { id: 'isle_數學', group: '精熟', icon: '📐', name: '數學島主', desc: '數學島目前開放的單元，一個不漏全部精熟' },
-  { id: 'isle_自然', group: '精熟', icon: '🔬', name: '自然島主', desc: '自然島目前開放的單元，一個不漏全部精熟' },
-  { id: 'isle_社會', group: '精熟', icon: '🗺️', name: '社會島主', desc: '社會島目前開放的單元，一個不漏全部精熟' },
-  { id: 'isle_英文', group: '精熟', icon: '🔤', name: '英文島主', desc: '英文島目前開放的單元，一個不漏全部精熟' },
+  { id: 'isle_國語1', series: 'isle_國語', tier: 1, group: '精熟', icon: '📜', name: '國語見習島主', desc: '國語精熟 2 個單元' },
+  { id: 'isle_國語2', series: 'isle_國語', tier: 2, group: '精熟', icon: '📜', name: '國語小島主', desc: '國語精熟 4 個單元' },
+  { id: 'isle_國語', series: 'isle_國語', tier: 3, group: '精熟', icon: '📜', name: '國語島主', desc: '國語島目前開放的單元，一個不漏全部精熟（至少開放 4 個單元）' },
+  { id: 'isle_數學1', series: 'isle_數學', tier: 1, group: '精熟', icon: '📐', name: '數學見習島主', desc: '數學精熟 2 個單元' },
+  { id: 'isle_數學2', series: 'isle_數學', tier: 2, group: '精熟', icon: '📐', name: '數學小島主', desc: '數學精熟 4 個單元' },
+  { id: 'isle_數學', series: 'isle_數學', tier: 3, group: '精熟', icon: '📐', name: '數學島主', desc: '數學島目前開放的單元，一個不漏全部精熟（至少開放 4 個單元）' },
+  { id: 'isle_自然1', series: 'isle_自然', tier: 1, group: '精熟', icon: '🔬', name: '自然見習島主', desc: '自然精熟 2 個單元' },
+  { id: 'isle_自然2', series: 'isle_自然', tier: 2, group: '精熟', icon: '🔬', name: '自然小島主', desc: '自然精熟 4 個單元' },
+  { id: 'isle_自然', series: 'isle_自然', tier: 3, group: '精熟', icon: '🔬', name: '自然島主', desc: '自然島目前開放的單元，一個不漏全部精熟（至少開放 4 個單元）' },
+  { id: 'isle_社會1', series: 'isle_社會', tier: 1, group: '精熟', icon: '🗺️', name: '社會見習島主', desc: '社會精熟 2 個單元' },
+  { id: 'isle_社會2', series: 'isle_社會', tier: 2, group: '精熟', icon: '🗺️', name: '社會小島主', desc: '社會精熟 4 個單元' },
+  { id: 'isle_社會', series: 'isle_社會', tier: 3, group: '精熟', icon: '🗺️', name: '社會島主', desc: '社會島目前開放的單元，一個不漏全部精熟（至少開放 4 個單元）' },
+  { id: 'isle_英文1', series: 'isle_英文', tier: 1, group: '精熟', icon: '🔤', name: '英文見習島主', desc: '英文精熟 2 個單元' },
+  { id: 'isle_英文2', series: 'isle_英文', tier: 2, group: '精熟', icon: '🔤', name: '英文小島主', desc: '英文精熟 4 個單元' },
+  { id: 'isle_英文', series: 'isle_英文', tier: 3, group: '精熟', icon: '🔤', name: '英文島主', desc: '英文島目前開放的單元，一個不漏全部精熟（至少開放 4 個單元）' },
   { id: 'allfive', group: '精熟', icon: '🌈', name: '五島通航', desc: '五科都至少精熟 1 個單元' },
   // 成長
   { id: 'rescue10', series: 'rescue', tier: 1, group: '成長', icon: '🛟', name: '救援小隊', desc: '把 10 題答錯過的題目重新答對' },
@@ -885,7 +895,9 @@ async function awardBadges(ctx, cls, s, st, ev) {
     comeback: !!ev.comeback, review: !!ev.review, perfect: !!ev.perfect, exam: !!ev.exam,
     climb: !!ev.climb, clearwrong: !!ev.clearwrong, concept: !!ev.concept, groupall: !!ev.groupall, lighthouse: !!ev.lighthouse
   };
-  SUBJECTS.forEach(sj => { const us = subj(sj); cond['isle_' + sj] = us.length >= 2 && us.every(u => u.level === MASTER); });
+  // 島主三階：見習（精熟 2 個）→ 小島主（4 個）→ 島主（開放的單元全部精熟，至少開放 4 個）
+  CORE5.forEach(sj => { const us = subj(sj), m = us.filter(u => u.level === MASTER).length;
+    Object.assign(cond, { ['isle_' + sj + '1']: m >= 2, ['isle_' + sj + '2']: m >= 4, ['isle_' + sj]: us.length >= 4 && m === us.length }); });
   // 畢業旅行：行前須知精熟幾回（三回全部精熟＝出發通行證）
   const trip = st.units.filter(u => u.unit.startsWith(TRIP_PREFIX)), tripM = trip.filter(u => u.level === MASTER).length;
   Object.assign(cond, { trip1: tripM >= 1, trip2: tripM >= 2, trip3: trip.length >= 3 && tripM === trip.length });
@@ -911,7 +923,7 @@ async function awardBadges(ctx, cls, s, st, ev) {
     const mSub = CORE5.filter(sj => subj(sj).some(u => u.level === MASTER)).length;
     add([['allfive', 5]], mSub, '科至少精熟 1 個單元');
     add([['litfive', 5]], CORE5.filter(sj => st.literacy && st.literacy[sj] && st.literacy[sj].allRight >= 1).length, '科素養題組全對');
-    CORE5.forEach(sj => { const us = subj(sj); add([['isle_' + sj, Math.max(2, us.length)]], us.filter(u => u.level === MASTER).length, '個單元精熟'); });
+    CORE5.forEach(sj => { const us = subj(sj); add([['isle_' + sj + '1', 2], ['isle_' + sj + '2', 4], ['isle_' + sj, Math.max(4, us.length)]], us.filter(u => u.level === MASTER).length, '個單元精熟'); });
     if (trip.length) add([['trip1', 1], ['trip2', 2], ['trip3', Math.max(3, trip.length)]], tripM, '回行前須知精熟');
     const best = st.units.filter(u => u.total >= 5).sort((a, b) => b.remembered / b.total - a.remembered / a.total)[0];
     if (best) add([['unitperfect', best.total]], best.remembered, '題記住（最接近的單元：' + best.unit + '）');

@@ -427,19 +427,20 @@ try {
     assert.ok(r.badges.some(b => b.id === 'exam'));
     const st = (await call('studentLogin', c4)).ok;
     assert.ok(st.badges.includes('comeback') && st.badges.includes('exam'));
-    assert.equal(st.badgeList.length, 64);
+    assert.equal(st.badgeList.length, 74);
     const d = (await call('tDashboard', PW, 'DEMO')).ok.students.find(x => x.seat === 3);
     assert.ok(d.badges.length >= 2);
   });
   await step('精熟過的學生登入時補發精熟徽章、徽章牆顯示', async () => {
     const st = (await call('studentLogin', { code: 'DEMO', seat: 2, pin: '2222' })).ok;
     assert.ok(st.badges.includes('master1'), '第一棵樹');
-    assert.ok(st.badges.includes('isle_英文'), '英文島主');
+    assert.ok(st.badges.includes('isle_英文1'), '英文見習島主（精熟 2 個單元）');
+    assert.ok(!st.badges.includes('isle_英文'), '英文只開 2 個單元，還不是島主（至少開放 4 個）');
     const p = await page('/?c=DEMO');
     await p.fill('#iSeat', '2'); await p.fill('#iPin', '2222'); await p.click('#bLogin'); await p.waitForSelector('#vMap:not(.hidden)'); await closeNews(p);
     await p.click('#bBadges'); await p.waitForSelector('#vBadges:not(.hidden)');
     assert.ok(await p.locator('.bcard.got').count() >= 2);
-    assert.equal(await p.locator('.bcard').count(), 33);  // 64 個徽章，系列合成一張卡片後是 33 張
+    assert.equal(await p.locator('.bcard').count(), 33);  // 74 個徽章，系列合成一張卡片後是 33 張
     // 系列卡片直接列出每一階的名字（例如連續天數系列的「航海王」），點開看得到可以解鎖的衣服
     assert.match(await p.textContent('[data-series="streak"]'), /小火苗 → 一週不間斷 → 穩定航行 → 航海王 → 乘風破浪/);
     await p.click('[data-series="streak"]'); await p.waitForSelector('.bpop');
@@ -596,7 +597,7 @@ try {
   });
   await step('徽章排行榜：只比徽章數，老師可以關掉', async () => {
     const r = (await call('leaderboard', { code: 'DEMO', seat: 3, pin: '3333' })).ok;
-    assert.equal(r.total, 64);
+    assert.equal(r.total, 74);
     assert.ok(r.rows.some(x => x.me));
     assert.ok(r.rows.every((x, i) => i === 0 || r.rows[i - 1].n >= x.n));
     const p = await page('/?c=DEMO');
@@ -706,7 +707,7 @@ try {
     const st = (await call('studentLogin', { code: 'DEMO', seat: 3, pin: '3333' })).ok;
     const cid = st.badges.find(x => x.startsWith('c:'));
     assert.ok(cid); assert.equal(st.badgeNotes[cid], '幫忙整理圖書角');
-    assert.equal(st.badgeList.length, 65);
+    assert.equal(st.badgeList.length, 75);
     const p = await page('/?c=DEMO');
     await p.fill('#iSeat', '3'); await p.fill('#iPin', '3333'); await p.click('#bLogin'); await p.waitForSelector('#vMap:not(.hidden)'); await closeNews(p);
     await p.click('#bBadges'); await p.waitForSelector('#vBadges:not(.hidden)');
@@ -1155,7 +1156,7 @@ try {
   });
   await step('套裝與高級款：星星、徽章、指定徽章都夠了，整套買得到、打 8 折，關鍵物品也買得到', async () => {
     const c = { code: 'DEMO', seat: 3, pin: '3333' };
-    const ids = ['perfect', 'rescue50', 'streak3', 'first', 'stamp7', 'master1', 'isle_英文', 'concept', 'climb', 'lighthouse', 'explorer5', 'star10'];
+    const ids = ['perfect', 'rescue50', 'streak3', 'first', 'stamp7', 'master1', 'isle_英文1', 'concept', 'climb', 'lighthouse', 'explorer5', 'star10'];
     const sql = "UPDATE students SET stars = 200, coins = 5000, total = total + 1 WHERE class_code = 'DEMO' AND seat = 3; "
       + ids.map(id => `INSERT OR IGNORE INTO badges (class_code, seat, badge, day) VALUES ('DEMO', 3, '${id}', '2026-01-01')`).join('; ');
     execSync(`npx wrangler d1 execute DB --local --persist-to ${dir} --command "${sql}"`, { stdio: 'ignore' });
