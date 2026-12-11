@@ -1779,6 +1779,7 @@ $('bShopAct').addEventListener('click', async () => {
   $('bShopAct').disabled = true;
   if (selId.startsWith('set:')){
     const id = selId.slice(4), st = state.sets[id], all = st.items.every(x => state.shop[x].price === 0 || state.owned.includes(x));
+    if (!all && !state.isTest && !confirm('你是「' + state.seat + ' 號' + (state.nick ? ' ' + state.nick : '') + '」嗎？\n確定買整套「' + st.name + '」？\n\n不是你的帳號，請按「取消」並登出。')){ $('bShopAct').disabled = false; return; }
     try{
       state = Object.assign({}, state, all ? await api('setOutfit', cred, setLook(st)) : await api('buySet', cred, id));
       trying = Object.assign({}, state.outfit);
@@ -1788,6 +1789,8 @@ $('bShopAct').addEventListener('click', async () => {
     return;
   }
   const it = state.shop[selId]; const owned = it.price === 0 || state.owned.includes(selId);
+  const who = state.seat + ' 號' + (state.nick ? ' ' + state.nick : '');
+  if (!owned && !state.isTest && !(state.outfit[it.slot] === selId) && !confirm('你是「' + who + '」嗎？\n確定花 ' + it.price + ' 金幣買「' + it.name + '」？\n\n不是你的帳號，請按「取消」並登出。')){ $('bShopAct').disabled = false; return; }
   if (selId === 'color_custom' && (owned || state.isTest)){ try{ shopApply(await api('setCustomColor', cred, $('ccPick').value)); renderShop(); $('shopMsg').textContent = '顏色換好了！'; }catch(err){ $('shopMsg').textContent = err.message; renderShop(); } return; }
   if (state.outfit[it.slot] === selId && NONE[it.slot] !== selId){ await takeOff([it.slot], '脫下「' + it.name + '」了。'); return; }
   try{
@@ -2009,7 +2012,13 @@ $('fLogin').addEventListener('submit', async ev => {
   $('bLogin').disabled = false;
 });
 
-$('bLogout').addEventListener('click', () => { store('kq_cred'); cred = null; state = null; $('iPin').value = ''; $('iSeat').value = ''; show('vLogin'); });
+function logout(msg){ store('kq_cred'); cred = null; state = null; $('iPin').value = ''; $('iSeat').value = ''; document.querySelectorAll('#news, #pick').forEach(x => x.remove()); show('vLogin'); $('loginErr').textContent = msg || ''; }
+$('bLogout').addEventListener('click', () => logout());
+/* 閒置 10 分鐘自動登出（共用電腦不會被下一個同學接著用）；連「記住我」也一起清掉 */
+const IDLE_MS = 10 * 60e3;
+let lastAct = Date.now();
+['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(ev => document.addEventListener(ev, () => { lastAct = Date.now(); }, { passive: true }));
+setInterval(() => { if (cred && Date.now() - lastAct > IDLE_MS) logout('超過 10 分鐘沒有動作，已經自動登出。請重新登入。'); }, 30e3);
 
 (async function init(){
   const saved = load('kq_cred');

@@ -56,6 +56,7 @@ try {
   const page = async (path, w = 900) => {
     const p = await browser.newPage({ viewport: { width: w, height: 1000 } });
     p.on('pageerror', e => errors.push(path + ': ' + e.message));
+    if (!path.startsWith('/teacher')) p.on('dialog', d => d.accept());  // 學生買東西前會問「你是 X 號嗎？」
     await p.goto(BASE + path);
     pages.push(p);
     return p;
@@ -682,6 +683,20 @@ try {
     assert.ok(saw, '學生看到老師加金幣的通知');
     assert.equal((await call('studentLogin', c3)).ok.askNews.coin.length, 0, '看過就不再跳');
     await t.click('#coinLogBox summary'); await t.waitForFunction(() => document.querySelector('#coinLog').textContent.includes('幫忙搬作業'));
+    // 老師退貨：東西拿掉、退當時付的錢；學生不會收到通知
+    await call('tAdjustCoins', PW, 'DEMO', [3], 100, '測試');
+    await call('seenAsks', c3, 0, 0);
+    const k0 = (await call('studentLogin', c3)).ok.coins;
+    assert.ok((await call('buyItem', c3, 'acc_foxmask')).ok.owned.includes('acc_foxmask'));
+    const its = (await call('tStudentItems', PW, 'DEMO', 3)).ok.items;
+    assert.equal(its.find(x => x.id === 'acc_foxmask').paid, 80);
+    await t.click('[data-items="3"]'); await t.waitForSelector('#refundList [data-ritem="acc_foxmask"]');
+    t.once('dialog', d => d.accept());
+    await t.click('#refundList [data-ritem="acc_foxmask"] [data-refund]'); await toastHas(t, '已退貨');
+    const af = (await call('studentLogin', c3)).ok;
+    assert.ok(!af.owned.includes('acc_foxmask')); assert.equal(af.coins, k0);
+    assert.equal(af.askNews.coin.length, 0, '學生不會收到退貨通知');
+    assert.match((await call('tRefund', PW, 'DEMO', 3, 'acc_foxmask', 80)).err, /沒有這樣東西/);
   });
   await step('老師頒發的徽章：建立、頒發、學生看到原因、收回', async () => {
     await t.click('[data-tab="tOverview"]');

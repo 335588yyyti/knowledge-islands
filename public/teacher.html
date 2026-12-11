@@ -168,6 +168,12 @@ ol.hard{padding-left:20px;margin:0} ol.hard li{margin-bottom:8px;white-space:nor
         <div class="row" style="margin-top:8px"><input id="coinAmt" type="number" min="-500" max="500" step="1" placeholder="例如 20 或 -30" style="width:140px"><input id="coinWhy" maxlength="60" placeholder="原因（學生看得到，例如：幫忙搬作業）" style="flex:1 1 220px"><button class="btn" id="bCoin">送出</button></div>
         <details id="coinLogBox" style="margin-top:8px"><summary class="small">最近的增減紀錄</summary><div id="coinLog" class="small"></div></details>
       </div>
+      <div class="panel hidden" id="refundPanel">
+        <h2 id="refundTitle">👕 退貨</h2>
+        <p class="muted small">只有老師看得到，學生不會收到通知。例如同學誤用別人的帳號買東西：按「退貨」，東西從衣櫃拿掉，金幣退回去。退的金額預設是當時付的錢（12/11 以前買的沒有紀錄，預設是現在的價格），可以改。</p>
+        <div id="refundList"></div>
+        <button class="btn2 sm" id="bRefundClose">關閉</button>
+      </div>
       <div class="panel" id="cbPanel">
         <h2>老師頒發的徽章</h2>
         <p class="muted small">表揚系統算不到的好表現，例如熱心助人、進步最多、小老師。先建立徽章，再選學生頒發；可以寫一句原因，學生會在徽章牆看到。徽章是所有班級共用的。</p>
@@ -652,7 +658,7 @@ function renderOverview(){
         <td class="num">${s.stamps}</td><td class="num" title="累積 ${s.earned} 枚，已換 ${s.earned - s.coinsPending} 枚">${s.coinsPending}</td>
         <td class="num">${s.streak}</td><td class="num">${s.weekDays}</td><td>${pill}${s.hintLocks ? ' <span class="pill p-bad" title="今天很快連續答錯、被關掉提示和答案的次數">🔒 亂按 ' + s.hintLocks + ' 次</span>' : ''}</td>
         <td class="num">${pct === null ? '<span class="muted">—</span>' : pct + '%'}</td><td class="num">${s.wrongNow}</td><td>${s.weak.length ? s.weak.map(w => '<span class="pill p-warn">' + esc(w) + '</span>').join(' ') : '<span class="muted">—</span>'}</td><td class="num" title="${esc(s.badges.join('、'))}">${s.badges.length}</td><td class="num">${s.coins}</td>
-        <td><button class="btn2 sm" data-coin="${s.seat}" title="增減這位學生的金幣">🪙</button> <button class="btn2 sm" data-redeem="${s.seat}" ${s.points ? '' : 'disabled'}>換點</button> <button class="btn2 sm" data-reset="${s.seat}">重設密碼</button> <button class="btn2 sm" data-test="${s.seat}" data-on="${s.isTest ? 0 : 1}">${s.isTest ? '改回學生' : '設為測試'}</button></td></tr>`;
+        <td><button class="btn2 sm" data-coin="${s.seat}" title="增減這位學生的金幣">🪙</button> <button class="btn2 sm" data-items="${s.seat}" title="看這位學生買的東西、退貨">👕</button> <button class="btn2 sm" data-redeem="${s.seat}" ${s.points ? '' : 'disabled'}>換點</button> <button class="btn2 sm" data-reset="${s.seat}">重設密碼</button> <button class="btn2 sm" data-test="${s.seat}" data-on="${s.isTest ? 0 : 1}">${s.isTest ? '改回學生' : '設為測試'}</button></td></tr>`;
     }).join('') + '</tbody>';
   $('cAll').onchange = e => document.querySelectorAll('.cStu:not(:disabled)').forEach(c => c.checked = e.target.checked);
 
@@ -697,7 +703,29 @@ async function loadCoinLog(){
   }catch(e){ toast(e.message); }
 }
 $('coinLogBox').addEventListener('toggle', () => { if ($('coinLogBox').open) loadCoinLog(); });
+/* ---------- 老師退貨 ---------- */
+let refundSeat = null;
+async function openRefund(seat){
+  refundSeat = seat;
+  try{
+    const r = await api('tStudentItems', PW, CUR.code, seat);
+    $('refundTitle').textContent = `👕 ${r.seat} 號 ${r.nick || ''} 買的東西（金幣 ${r.coins}）`;
+    $('refundList').innerHTML = r.items.length ? '<table class="small"><thead><tr><th>東西</th><th>買的時間</th><th>退多少金幣</th><th></th></tr></thead><tbody>' + r.items.map(it =>
+      `<tr data-ritem="${esc(it.id)}"><td>${esc(it.name)}</td><td>${it.ts ? esc(it.ts.slice(5, 16)) : '<span class="muted">沒有紀錄</span>'}</td><td><input type="number" min="0" max="3000" value="${it.paid ?? it.price}" style="width:80px"></td><td><button class="btn2 sm" data-refund>退貨</button></td></tr>`).join('') + '</tbody></table>'
+      : '<p class="muted">這位學生還沒有買過東西。</p>';
+    $('refundPanel').classList.remove('hidden'); $('refundPanel').scrollIntoView({ block: 'start' });
+  }catch(e){ toast(e.message); }
+}
+$('bRefundClose').addEventListener('click', () => $('refundPanel').classList.add('hidden'));
+$('refundList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-refund]'); if (!b) return;
+  const tr = b.closest('[data-ritem]'), amt = Number(tr.querySelector('input').value), name = tr.cells[0].textContent;
+  if (!confirm(`確定把「${name}」從 ${refundSeat} 號的衣櫃拿掉，退 ${amt} 金幣？（學生不會收到通知）`)) return;
+  try{ await api('tRefund', PW, CUR.code, refundSeat, tr.dataset.ritem, amt); toast(`已退貨，退回 ${amt} 金幣`); await openRefund(refundSeat); }catch(err){ toast(err.message); }
+});
 $('stuTbl').addEventListener('click', async e => {
+  const ib = e.target.closest('[data-items]');
+  if (ib){ openRefund(Number(ib.dataset.items)); return; }
   const cb = e.target.closest('[data-coin]');
   if (cb){ renderCoinSeats(); const x = document.querySelector(`#coinSeats input[value="${cb.dataset.coin}"]`); if (x) x.checked = true; $('coinPanel').scrollIntoView({ block: 'start' }); $('coinAmt').focus(); return; }
   const r = e.target.closest('[data-redeem]'), z = e.target.closest('[data-reset]'), nk = e.target.closest('[data-nick]'), tt = e.target.closest('[data-test]');

@@ -1156,6 +1156,7 @@ API.buyItem = async (ctx, cred, id) => {
   const r = await ctx.run('UPDATE students SET coins = coins - ?, owned = ?, outfit = ?, sale_key = ?, sale_buys = ? WHERE class_code = ? AND seat = ? AND coins >= ?',
     price, JSON.stringify(have), JSON.stringify(o), s.sale_key || '', s.sale_buys || 0, cls.code, s.seat, price);
   if (!r.meta.changes) fail('金幣還不夠，再去島上挑戰吧！');
+  await ctx.run('INSERT INTO buy_log (ts, class_code, seat, item, price) VALUES (?,?,?,?,?)', stampNow(), cls.code, s.seat, id, price);
   s.coins -= price; s.owned = JSON.stringify(have); s.outfit = JSON.stringify(o);
   return shopState(ctx, cls, s);
 };
@@ -1192,6 +1193,8 @@ API.buySet = async (ctx, cred, id) => {
   const r = await ctx.run('UPDATE students SET coins = coins - ?, owned = ?, outfit = ?, sale_key = ?, sale_buys = ? WHERE class_code = ? AND seat = ? AND coins >= ?',
     price, JSON.stringify(have), JSON.stringify(o), s.sale_key || '', s.sale_buys || 0, cls.code, s.seat, price);
   if (!r.meta.changes) fail('金幣還不夠，再去島上挑戰吧！');
+  const tot = missing.reduce((a, x) => a + (SHOP[x].price || 0), 0) || 1, ts = stampNow();
+  await ctx.batch(missing.map(x => ctx.stmt('INSERT INTO buy_log (ts, class_code, seat, item, price) VALUES (?,?,?,?,?)', ts, cls.code, s.seat, x, Math.round(price * (SHOP[x].price || 0) / tot))));
   s.coins -= price; s.owned = JSON.stringify(have); s.outfit = JSON.stringify(o);
   return shopState(ctx, cls, s);
 };
@@ -1703,6 +1706,38 @@ API.tCoinLog = async (ctx, pw, code) => {
   await checkPw(ctx, pw);
   const cls = await findClass(ctx, code);
   return ctx.all('SELECT ts, seat, amount, reason FROM coin_log WHERE class_code = ? ORDER BY id DESC LIMIT 60', cls.code);
+};
+
+/* ---------- 老師退貨（只有老師看得到、學生不會收到通知） ----------
+ * 例如同學誤用別人的帳號買東西：東西從衣櫃拿掉、金幣退回去（預設退當時付的錢；以前沒有紀錄的用現在的價格） */
+API.tStudentItems = async (ctx, pw, code, seat) => {
+  await checkPw(ctx, pw);
+  const cls = await findClass(ctx, code);
+  const s = await ctx.first('SELECT seat, nick, coins, owned FROM students WHERE class_code = ? AND seat = ?', cls.code, Math.floor(num(seat)));
+  if (!s) fail('找不到這位學生。');
+  const logs = await ctx.all('SELECT ts, item, price FROM buy_log WHERE class_code = ? AND seat = ? ORDER BY id DESC LIMIT 300', cls.code, s.seat);
+  const last = {}; logs.forEach(l => { if (!last[l.item]) last[l.item] = l; });
+  const items = jsonp(s.owned, []).filter(id => SHOP[id] && SHOP[id].price > 0).map(id => ({ id, name: SHOP[id].name, slot: SHOP[id].slot,
+    paid: last[id] ? last[id].price : null, ts: last[id] ? last[id].ts : '', price: priceInfo(ctx, id, shopDay(ctx)).price }));
+  items.sort((a, b) => (b.ts || '').localeCompare(a.ts || ''));
+  return { seat: s.seat, nick: s.nick, coins: s.coins, items };
+};
+API.tRefund = async (ctx, pw, code, seat, id, amount) => {
+  await checkPw(ctx, pw);
+  const cls = await findClass(ctx, code);
+  const s = await ctx.first('SELECT * FROM students WHERE class_code = ? AND seat = ?', cls.code, Math.floor(num(seat)));
+  if (!s) fail('找不到這位學生。');
+  id = str(id, 40);
+  const have = jsonp(s.owned, []);
+  if (!SHOP[id] || !have.includes(id)) fail('這位學生沒有這樣東西。');
+  const back = Math.max(0, Math.min(3000, Math.floor(num(amount))));
+  const o = outfit(s); if (o[SHOP[id].slot] === id) o[SHOP[id].slot] = DEFAULT_OUTFIT[SHOP[id].slot];
+  await ctx.db.batch([
+    ctx.stmt('UPDATE students SET owned = ?, outfit = ?, coins = coins + ? WHERE class_code = ? AND seat = ?', JSON.stringify(have.filter(x => x !== id)), JSON.stringify(o), back, cls.code, s.seat),
+    // 老師看得到的紀錄；seen = 1：學生不會收到通知
+    ctx.stmt('INSERT INTO coin_log (ts, class_code, seat, amount, reason, seen) VALUES (?,?,?,?,?,1)', stampNow(), cls.code, s.seat, back, '退貨：' + SHOP[id].name)
+  ]);
+  return { refunded: back };
 };
 
 /* ---------- 單元參考資料：例如戶外教育行前須知全文，給學生答題時查證 ----------
