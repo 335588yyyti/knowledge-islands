@@ -1634,7 +1634,7 @@ async function renderWish(){
     const form = r.canWish ? `<p class="small">想要什麼新造型？寫下來，也可以畫圖說明。每人每週 1 個願望，老師看過會公開給全班，大家可以集氣！</p>
       <textarea id="wText" maxlength="50" rows="2" style="width:100%" placeholder="例如：想要太空貓的頭盔"></textarea>
       <canvas id="wCan" class="wcan" width="240" height="240"></canvas>
-      <div class="fpal" id="wPal">${['#2e2a40', '#e84a5f', '#ffb37a', '#ffd66b', '#3fae7a', '#4f7fb8', '#b79cf0', '#7a5c50'].map((c, i) => `<button type="button" data-wc="${c}" class="${i ? '' : 'on'}" style="background:${c}"></button>`).join('')}</div>
+      <div class="fpal" id="wPal">${['#2e2a40', '#e84a5f', '#ffb37a', '#ffd66b', '#3fae7a', '#4f7fb8', '#b79cf0', '#7a5c50', '#ffffff'].map((c, i) => `<button type="button" data-wc="${c}" class="${i ? '' : 'on'}" style="background:${c}${c === '#ffffff' ? ';border:2px solid #c9c6d6' : ''}" aria-label="${c === '#ffffff' ? '白色（也可以當橡皮擦）' : '顏色 ' + (i + 1)}" title="${c === '#ffffff' ? '白色（也可以當橡皮擦）' : ''}"></button>`).join('')}</div>
       <div class="row"><button class="btn soft small" id="bWClear" type="button">清掉圖</button> <button class="btn small" id="bWish" type="button">🌠 許願</button></div><p class="small" id="wMsg"></p>`
       : '<p class="small">🌠 這週已經許過願了，下週一再來！</p>';
     $('shopWish').innerHTML = form
