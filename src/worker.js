@@ -834,11 +834,12 @@ API.studentLogin = async (ctx, cred) => {
   const st = await state(ctx, cls, s);
   // 登入時才讀：老師的新回覆、旗子
   [st.askNews, st.flag] = await Promise.all([askNews(ctx, cls, s), flagState(ctx, cls, s)]);
-  const [corr, wish] = await Promise.all([
+  const [corr, wish, coinAdj] = await Promise.all([
     ctx.all('SELECT * FROM corrections WHERE day <= ? AND id > ? ORDER BY id LIMIT 30', shopDay(ctx), s.corr_seen || 0),
-    ctx.all('SELECT id, text, status, note FROM wishes WHERE class_code = ? AND seat = ? AND seen = 0 ORDER BY id LIMIT 10', cls.code, s.seat)
+    ctx.all('SELECT id, text, status, note FROM wishes WHERE class_code = ? AND seat = ? AND seen = 0 ORDER BY id LIMIT 10', cls.code, s.seat),
+    ctx.all('SELECT amount, reason FROM coin_log WHERE class_code = ? AND seat = ? AND seen = 0 ORDER BY id LIMIT 10', cls.code, s.seat)
   ]);
-  st.askNews.corr = corr.map(corrOut); st.askNews.wish = wish;
+  st.askNews.corr = corr.map(corrOut); st.askNews.wish = wish; st.askNews.coin = coinAdj;
   const nb = await awardBadges(ctx, cls, s, st, {});
   if (nb.length) st.badges = st.badges.concat(nb.map(b => b.id));
   return st;
@@ -1680,6 +1681,30 @@ API.tMastery = async (ctx, pw, code) => {
   };
 };
 
+/* ---------- 老師增減金幣 ----------
+ * 加：金幣餘額增加，不算進累積金幣（不影響換點）；扣：從餘額扣，最多扣到 0。學生下次登入會收到通知（含原因） */
+const COIN_ADJ_MAX = 500;
+API.tAdjustCoins = async (ctx, pw, code, seats, amount, reason) => {
+  await checkPw(ctx, pw);
+  const cls = await findClass(ctx, code);
+  const n = Math.trunc(num(amount));
+  if (!n || Math.abs(n) > COIN_ADJ_MAX) fail('請輸入 -' + COIN_ADJ_MAX + ' 到 +' + COIN_ADJ_MAX + ' 之間、不是 0 的數字。');
+  const list = [...new Set((Array.isArray(seats) ? seats : []).map(x => Math.floor(num(x))).filter(x => x > 0))].slice(0, 100);
+  if (!list.length) fail('先勾選學生。');
+  const why = str(reason, 60), ts = stampNow(), stmts = [];
+  list.forEach(seat => {
+    stmts.push(ctx.stmt('UPDATE students SET coins = MAX(0, coins + ?) WHERE class_code = ? AND seat = ?', n, cls.code, seat));
+    stmts.push(ctx.stmt('INSERT INTO coin_log (ts, class_code, seat, amount, reason) VALUES (?,?,?,?,?)', ts, cls.code, seat, n, why));
+  });
+  await ctx.db.batch(stmts);
+  return { count: list.length };
+};
+API.tCoinLog = async (ctx, pw, code) => {
+  await checkPw(ctx, pw);
+  const cls = await findClass(ctx, code);
+  return ctx.all('SELECT ts, seat, amount, reason FROM coin_log WHERE class_code = ? ORDER BY id DESC LIMIT 60', cls.code);
+};
+
 /* ---------- 單元參考資料：例如戶外教育行前須知全文，給學生答題時查證 ----------
  * 存在資料庫（不放程式裡，內容有學校、行程等資料），只有登入的學生讀得到。prefix：單元名稱以它開頭的都用這份 */
 API.xSetUnitDoc = async (ctx, prefix, title, body) => {
@@ -2081,6 +2106,7 @@ API.seenAsks = async (ctx, cred, pubMax, corrMax) => {
     ctx.stmt("UPDATE flags SET seen = 1 WHERE class_code = ? AND seat = ? AND status <> 'pending' AND seen = 0", cls.code, s.seat),
     ctx.stmt("UPDATE reports SET seen = 1 WHERE class_code = ? AND seat = ? AND status <> 'open' AND seen = 0", cls.code, s.seat),
     ctx.stmt('UPDATE wishes SET seen = 1 WHERE class_code = ? AND seat = ? AND seen = 0', cls.code, s.seat),
+    ctx.stmt('UPDATE coin_log SET seen = 1 WHERE class_code = ? AND seat = ? AND seen = 0', cls.code, s.seat),
     ctx.stmt('UPDATE students SET corr_seen = MAX(corr_seen, ?) WHERE class_code = ? AND seat = ?', Math.floor(num(corrMax)), cls.code, s.seat)
   ]);
   return true;

@@ -162,6 +162,12 @@ try {
     assert.equal(await s.locator('#vShop .sched svg').count(), 0);
     const coins = Number(await s.textContent('#shopCoins'));
     assert.ok(coins >= 20 && coins < 150, 'coins=' + coins);
+    // 篩選：我已經有的／我買得起的
+    await s.click('[data-sf="mine"]');
+    assert.ok(await s.$$eval('#shopList .item[data-id]', els => els.every(e => /穿著中|已擁有/.test(e.textContent))), '只列已經有的');
+    await s.click('[data-sf="afford"]');
+    assert.ok(await s.$$eval('#shopList .item[data-id]', els => els.length > 0 && els.every(e => !/已擁有|穿著中|解鎖|上架/.test(e.textContent))), '只列買得起的');
+    await s.click('[data-sf="all"]');
     await s.click('.item[data-id="color_gold"]'); assert.match(await s.textContent('#bShopAct'), /還差/);
     assert.match((await call('buyItem', { code: 'DEMO', seat: 1, pin: '1234' }, 'color_gold')).err, /不夠/);
     // 星星特別款：星星不夠，就算金幣夠也買不了
@@ -647,6 +653,35 @@ try {
     assert.match((await x2('xResolveReport', q.id, 'junk', '')).err, /ok 或 confirmed/);
     assert.match((await (await fetch(BASE + '/api/xEditQuestion', { method: 'POST', body: JSON.stringify({ args: [q.id, { explain: 'x' }] }) })).json()).err, /鑰匙/);
     await call('tSetEnabled', PW, [q.id], true);
+  });
+  await step('老師增減金幣：加的不算累積金幣、扣到 0 為止、學生收到通知', async () => {
+    const c3 = { code: 'DEMO', seat: 3, pin: '3333' }, b = (await call('studentLogin', c3)).ok;
+    await t.click('[data-tab="tOverview"]');
+    await t.click('[data-coin="3"]');
+    assert.ok(await t.isChecked('#coinSeats input[value="3"]'), '按 🪙 會先勾好這位學生');
+    await t.fill('#coinAmt', '20'); await t.fill('#coinWhy', '幫忙搬作業');
+    t.once('dialog', d => d.accept());
+    await t.click('#bCoin'); await toastHas(t, '已加 20 金幣給 1 位學生');
+    const a = (await call('studentLogin', c3)).ok;
+    assert.equal(a.coins, b.coins + 20); assert.equal(a.earned, b.earned, '不算進累積金幣');
+    assert.ok(a.askNews.coin.some(c => c.amount === 20 && c.reason === '幫忙搬作業'));
+    assert.match((await call('tAdjustCoins', PW, 'DEMO', [3], 999, '')).err, /500/);
+    assert.match((await call('tAdjustCoins', PW, 'DEMO', [], 5, '')).err, /勾選/);
+    // 扣金幣：最多扣到 0
+    const left = a.coins;
+    for (let k = left; k > 0; k -= 500) await call('tAdjustCoins', PW, 'DEMO', [3], -500, '測試');
+    assert.equal((await call('studentLogin', c3)).ok.coins, 0);
+    await call('tAdjustCoins', PW, 'DEMO', [3], Math.min(500, left), '測試還回去');
+    for (let k = left - 500; k > 0; k -= 500) await call('tAdjustCoins', PW, 'DEMO', [3], Math.min(500, k), '測試還回去');
+    assert.equal((await call('studentLogin', c3)).ok.coins, left);
+    // 學生登入看到通知
+    const p = await page('/?c=DEMO');
+    await p.fill('#iSeat', '3'); await p.fill('#iPin', '3333'); await p.click('#bLogin'); await p.waitForSelector('#vMap:not(.hidden)');
+    let saw = false;  // 公告一則一則跳：先看內容再關
+    for (let i = 0; i < 5 && await p.$('#news'); i++) { if ((await p.textContent('#news')).includes('老師給你 +20 金幣')) saw = true; await closeNews(p); await p.waitForTimeout(200); }
+    assert.ok(saw, '學生看到老師加金幣的通知');
+    assert.equal((await call('studentLogin', c3)).ok.askNews.coin.length, 0, '看過就不再跳');
+    await t.click('#coinLogBox summary'); await t.waitForFunction(() => document.querySelector('#coinLog').textContent.includes('幫忙搬作業'));
   });
   await step('老師頒發的徽章：建立、頒發、學生看到原因、收回', async () => {
     await t.click('[data-tab="tOverview"]');

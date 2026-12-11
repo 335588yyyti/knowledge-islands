@@ -160,6 +160,14 @@ ol.hard{padding-left:20px;margin:0} ol.hard li{margin-bottom:8px;white-space:nor
         <div class="panel hidden" id="lastRedeem" style="background:var(--foam);border-color:var(--sea)"></div>
         <div class="tbl"><table id="stuTbl"></table></div>
       </div>
+      <div class="panel" id="coinPanel">
+        <h2>🪙 增減金幣</h2>
+        <p class="muted small">勾選學生，輸入要加或扣的金幣（例如 20 或 -30，一次最多 500）和原因。加的金幣只能在衣櫃花，不算進「累積金幣」（不影響換點）；扣金幣最多扣到 0。學生下次登入會收到通知，看得到原因。</p>
+        <div class="row small"><label><input type="checkbox" id="coinAll"> 全選</label></div>
+        <div class="seats" id="coinSeats"></div>
+        <div class="row" style="margin-top:8px"><input id="coinAmt" type="number" min="-500" max="500" step="1" placeholder="例如 20 或 -30" style="width:140px"><input id="coinWhy" maxlength="60" placeholder="原因（學生看得到，例如：幫忙搬作業）" style="flex:1 1 220px"><button class="btn" id="bCoin">送出</button></div>
+        <details id="coinLogBox" style="margin-top:8px"><summary class="small">最近的增減紀錄</summary><div id="coinLog" class="small"></div></details>
+      </div>
       <div class="panel" id="cbPanel">
         <h2>老師頒發的徽章</h2>
         <p class="muted small">表揚系統算不到的好表現，例如熱心助人、進步最多、小老師。先建立徽章，再選學生頒發；可以寫一句原因，學生會在徽章牆看到。徽章是所有班級共用的。</p>
@@ -609,7 +617,7 @@ async function loadClass(code){
   catch(e){ toast(e.message); }
 }
 
-function renderAll(){ setVersions(DASH.versions); renderOverview(); loadCB(); renderUnits(); renderExam(); renderClass(); renderNotice(); renderReportCount(); loadLinks();
+function renderAll(){ setVersions(DASH.versions); renderOverview(); renderCoinSeats(); loadCB(); renderUnits(); renderExam(); renderClass(); renderNotice(); renderReportCount(); loadLinks();
   setVer('aVer', verOf(CUR, $('aSubj').value)); setVer('iVer', verOf(CUR, '數學')); }
 $('aSubj').addEventListener('change', () => { if (CUR) setVer('aVer', verOf(CUR, $('aSubj').value)); });
 $('iVerAuto').addEventListener('change', () => $('iVerWrap').classList.toggle('hidden', $('iVerAuto').checked));
@@ -644,7 +652,7 @@ function renderOverview(){
         <td class="num">${s.stamps}</td><td class="num" title="累積 ${s.earned} 枚，已換 ${s.earned - s.coinsPending} 枚">${s.coinsPending}</td>
         <td class="num">${s.streak}</td><td class="num">${s.weekDays}</td><td>${pill}${s.hintLocks ? ' <span class="pill p-bad" title="今天很快連續答錯、被關掉提示和答案的次數">🔒 亂按 ' + s.hintLocks + ' 次</span>' : ''}</td>
         <td class="num">${pct === null ? '<span class="muted">—</span>' : pct + '%'}</td><td class="num">${s.wrongNow}</td><td>${s.weak.length ? s.weak.map(w => '<span class="pill p-warn">' + esc(w) + '</span>').join(' ') : '<span class="muted">—</span>'}</td><td class="num" title="${esc(s.badges.join('、'))}">${s.badges.length}</td><td class="num">${s.coins}</td>
-        <td><button class="btn2 sm" data-redeem="${s.seat}" ${s.points ? '' : 'disabled'}>換點</button> <button class="btn2 sm" data-reset="${s.seat}">重設密碼</button> <button class="btn2 sm" data-test="${s.seat}" data-on="${s.isTest ? 0 : 1}">${s.isTest ? '改回學生' : '設為測試'}</button></td></tr>`;
+        <td><button class="btn2 sm" data-coin="${s.seat}" title="增減這位學生的金幣">🪙</button> <button class="btn2 sm" data-redeem="${s.seat}" ${s.points ? '' : 'disabled'}>換點</button> <button class="btn2 sm" data-reset="${s.seat}">重設密碼</button> <button class="btn2 sm" data-test="${s.seat}" data-on="${s.isTest ? 0 : 1}">${s.isTest ? '改回學生' : '設為測試'}</button></td></tr>`;
     }).join('') + '</tbody>';
   $('cAll').onchange = e => document.querySelectorAll('.cStu:not(:disabled)').forEach(c => c.checked = e.target.checked);
 
@@ -664,7 +672,34 @@ function renderOverview(){
 
 function todayStr(){ const d = new Date(Date.now() + (8 * 60 + new Date().getTimezoneOffset()) * 60000); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 
+/* ---------- 老師增減金幣 ---------- */
+function renderCoinSeats(){
+  $('coinSeats').innerHTML = DASH.students.map(st => `<label class="seat"><input type="checkbox" value="${st.seat}">${st.seat}${st.nick ? ' ' + esc(st.nick) : ''}</label>`).join('');
+  $('coinAll').checked = false;
+}
+$('coinAll').addEventListener('change', e => document.querySelectorAll('#coinSeats input').forEach(c => c.checked = e.target.checked));
+$('bCoin').addEventListener('click', async () => {
+  const seats = [...document.querySelectorAll('#coinSeats input:checked')].map(c => Number(c.value)), n = Number($('coinAmt').value);
+  if (!seats.length){ toast('先勾選學生'); return; }
+  if (!n){ toast('請輸入要加或扣的金幣'); return; }
+  if (!confirm(`確定要${n > 0 ? '加' : '扣'} ${Math.abs(n)} 金幣給 ${seats.length} 位學生？`)) return;
+  try{
+    const r = await api('tAdjustCoins', PW, CUR.code, seats, n, $('coinWhy').value.trim());
+    toast(`已${n > 0 ? '加' : '扣'} ${Math.abs(n)} 金幣給 ${r.count} 位學生`);
+    $('coinAmt').value = ''; $('coinWhy').value = '';
+    await loadClass(CUR.code); if ($('coinLogBox').open) loadCoinLog();
+  }catch(e){ toast(e.message); }
+});
+async function loadCoinLog(){
+  try{
+    const L = await api('tCoinLog', PW, CUR.code);
+    $('coinLog').innerHTML = L.length ? '<ul style="margin:6px 0;padding-left:18px">' + L.map(c => `<li>${esc(c.ts.slice(5, 16))}　${c.seat} 號　<b>${c.amount > 0 ? '+' + c.amount : c.amount}</b>${c.reason ? '　' + esc(c.reason) : ''}</li>`).join('') + '</ul>' : '<p class="muted">還沒有紀錄。</p>';
+  }catch(e){ toast(e.message); }
+}
+$('coinLogBox').addEventListener('toggle', () => { if ($('coinLogBox').open) loadCoinLog(); });
 $('stuTbl').addEventListener('click', async e => {
+  const cb = e.target.closest('[data-coin]');
+  if (cb){ renderCoinSeats(); const x = document.querySelector(`#coinSeats input[value="${cb.dataset.coin}"]`); if (x) x.checked = true; $('coinPanel').scrollIntoView({ block: 'start' }); $('coinAmt').focus(); return; }
   const r = e.target.closest('[data-redeem]'), z = e.target.closest('[data-reset]'), nk = e.target.closest('[data-nick]'), tt = e.target.closest('[data-test]');
   if (tt){
     const on = tt.dataset.on === '1';

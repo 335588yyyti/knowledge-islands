@@ -127,6 +127,7 @@ label{display:block;font-weight:800;margin-bottom:6px}
 @keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .tf{grid-template-columns:1fr 1fr}
 .tf .opt{justify-content:center;font-size:40px;padding:18px;position:relative}
+.sfbar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.sfbar .chip{border:2px solid #f1e3c8;background:#fff;border-radius:999px;padding:4px 12px;font-weight:700;cursor:pointer}.sfbar .chip.on{background:var(--peach);border-color:var(--peach);color:#fff}
 .pbar{height:10px;border-radius:6px;background:#eee8f6;overflow:hidden;margin:4px 0 2px}.pbar i{display:block;height:100%;background:linear-gradient(90deg,#ffd66b,#ff9f6b);border-radius:6px}
 .bnew{color:#c2410c}
 .tf .opt .kn{position:absolute;top:8px;left:12px;font-size:14px;font-weight:800;color:#8a85a3}
@@ -716,9 +717,8 @@ const SPECIES = {
     front: () => '<ellipse cx="60" cy="69" rx="9" ry="6.5" fill="#ffc7d2" stroke="#f2a7b7" stroke-width="2"/><ellipse cx="57" cy="69" rx="1.8" ry="2.4" fill="#c97b8b"/><ellipse cx="63" cy="69" rx="1.8" ry="2.4" fill="#c97b8b"/>' },
   sp_mouse: { back: c => `<circle cx="28" cy="38" r="17" fill="${c}"/><circle cx="28" cy="38" r="10" fill="#ffc7d2"/><circle cx="92" cy="38" r="17" fill="${c}"/><circle cx="92" cy="38" r="10" fill="#ffc7d2"/>`,
     front: () => '<path d="M30 71 L18 69 M30 75 L18 77 M90 71 L102 69 M90 75 L102 77" stroke="#4a4566" stroke-width="1.8" stroke-linecap="round" opacity=".6"/>' },
-  sp_roach: { back: (c, a) => `<path d="M50 38 Q40 18 18 12 M70 38 Q80 18 102 12" stroke="#5a3d2b" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M18 12 Q11 12 13 19 M102 12 Q109 12 107 19" stroke="#5a3d2b" stroke-width="2.5" fill="none" stroke-linecap="round"/>`
+  sp_roach: { back: (c, a) => `<path d="M60 40 Q14 46 12 100 Q24 118 50 112 Z M60 40 Q106 46 108 100 Q96 118 70 112 Z" fill="${a}" stroke="#5a3d2b" stroke-width="2"/><path d="M60 40 Q30 60 24 104 M60 40 Q90 60 96 104" stroke="#5a3d2b" stroke-width="1.5" fill="none" opacity=".5"/><path d="M50 38 Q40 18 18 12 M70 38 Q80 18 102 12" stroke="#5a3d2b" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M18 12 Q11 12 13 19 M102 12 Q109 12 107 19" stroke="#5a3d2b" stroke-width="2.5" fill="none" stroke-linecap="round"/>`
       + [[22, 78, 6, 70], [18, 96, 4, 96], [24, 110, 10, 120], [98, 78, 114, 70], [102, 96, 116, 96], [96, 110, 110, 120]].map(([x1, y1, x2, y2]) => `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="#5a3d2b" stroke-width="3.5" stroke-linecap="round"/>`).join(''),
-    skin: (c, a) => `<path d="M60 52 L60 116" stroke="${a}" stroke-width="2.5" opacity=".8"/><path d="M60 52 Q30 56 21 96 M60 52 Q90 56 99 96" stroke="${a}" stroke-width="2.5" fill="none" opacity=".8"/>`,
     front: () => '' },
   sp_frog: { back: c => `<circle cx="40" cy="38" r="13" fill="${c}"/><circle cx="80" cy="38" r="13" fill="${c}"/>`,
     front: () => '<circle cx="40" cy="36" r="5" fill="#fff"/><circle cx="40" cy="36" r="2.5" fill="#4a4566"/><circle cx="80" cy="36" r="5" fill="#fff"/><circle cx="80" cy="36" r="2.5" fill="#4a4566"/>' },
@@ -1184,9 +1184,10 @@ function pendingNews(){
 function askPopup(){
   const an = state && state.askNews;
   const fr = state && state.flag && state.flag.result;
-  const reps = (an && an.reps) || [], corr = (an && an.corr) || [], wish = (an && an.wish) || [];
-  if (!an || (!an.pub.length && !an.mine.length && !fr && !reps.length && !corr.length && !wish.length)) return null;
+  const reps = (an && an.reps) || [], corr = (an && an.corr) || [], wish = (an && an.wish) || [], coin = (an && an.coin) || [];
+  if (!an || (!an.pub.length && !an.mine.length && !fr && !reps.length && !corr.length && !wish.length && !coin.length)) return null;
   const secs = [];
+  if (coin.length) secs.push({ title: '🪙 老師調整了你的金幣', items: coin.map(c => [c.amount > 0 ? '🎁' : '📉', (c.amount > 0 ? '老師給你 +' + c.amount : '老師扣了 ' + (-c.amount)) + ' 金幣', c.reason || (c.amount > 0 ? '繼續加油！' : '下次要注意喔。')]) });
   if (wish.length) secs.push({ title: '🌠 你的願望', items: wish.map(w => w.status === 'done' ? ['🎉', '你許的願望實現了！「' + w.text.slice(0, 30) + '」', (w.note ? w.note + '。' : '') + '快去衣櫃看看！']
     : w.status === 'public' ? ['⭐', '你的願望公開了！「' + w.text.slice(0, 30) + '」', '全班都看得到，大家可以幫你集氣。' + (w.note ? '老師說：' + w.note : '')]
     : ['💭', '你的願望這次沒有採用「' + w.text.slice(0, 30) + '」', w.note ? '老師說：' + w.note : '下週還可以再許一個願望喔！']) });
@@ -1195,7 +1196,7 @@ function askPopup(){
   if (an.mine.length) secs.push({ title: '📮 老師回覆你的提問', items: an.mine.map(a => [a.status === 'bug' ? '🛠️' : a.status === 'junk' ? '🚫' : '💬', '你問：' + a.text, a.reply + (a.reward ? '（' + a.reward + '）' : '')]) });
   if (reps.length) secs.push({ title: '🚩 題目問題回饋', items: reps.map(x => [x.result === 'confirmed' ? '✅' : x.result === 'junk' ? '🚫' : '👌', '你回報的題目：' + x.text.slice(0, 40), (x.reply || '') + (x.penalty ? '（-' + x.penalty + ' 金幣）' : '')]) });
   if (an.pub.length) secs.push({ title: '💬 同學問、老師答', items: an.pub.map(a => ['❓', '有同學問：' + a.text, '老師：' + a.reply]) });
-  return { ver: 'asks', sections: secs, onSeen: () => { const mx = Math.max(0, ...an.pub.map(a => a.id)), cx = Math.max(0, ...corr.map(c => c.id)); state.askNews = { pub: [], mine: [], reps: [], corr: [], wish: [] }; if (state.flag) state.flag.result = null; api('seenAsks', cred, mx, cx).catch(() => {}); } };
+  return { ver: 'asks', sections: secs, onSeen: () => { const mx = Math.max(0, ...an.pub.map(a => a.id)), cx = Math.max(0, ...corr.map(c => c.id)); state.askNews = { pub: [], mine: [], reps: [], corr: [], wish: [], coin: [] }; if (state.flag) state.flag.result = null; api('seenAsks', cred, mx, cx).catch(() => {}); } };
 }
 function showNews(force){
   if ($('news')) return;
@@ -1691,27 +1692,40 @@ function shopBoard(){
   return rows.length ? '<div class="notice shopboard">' + rows.map(r => `<div>${r}</div>`).join('') + '</div>' : '';
 }
 const priceTag = it => (it.was ? `<s class="was">${it.was}</s> ` : '') + IC.coin + it.price;
+/* 衣櫃篩選：全部／新品／買得起的／已經有的（還沒有的排前面） */
+document.addEventListener('click', e => { const b = e.target.closest('[data-sf]'); if (!b) return; shopFilter = b.dataset.sf; renderShop(); });
+let shopFilter = 'all';
+const SHOP_FILTERS = [['all', '全部'], ['new', '🆕 新品'], ['afford', '💰 我買得起的'], ['mine', '👕 我已經有的']];
 function renderShop(){
   const shop = state.shop, owned = new Set(state.owned);
   const has = id => shop[id].price === 0 || owned.has(id);
+  const newNames = new Set(((state.shopInfo || {}).lastDrop || {}).items || []);
+  const pass = id => { const it = shop[id];
+    if (shopFilter === 'new') return !!(it.soon || it.was || it.wish || newNames.has(it.name)) && !(it.price === 0);
+    if (shopFilter === 'afford') return !has(id) && !it.soon && !it.mystery && !locked(it) && state.coins >= it.price;
+    if (shopFilter === 'mine') return owned.has(id);
+    return true; };
+  const order = ids => ids.filter(pass).sort((a, b) => (shopFilter === 'all' ? has(a) - has(b) : 0));
   $('shopCoins').textContent = state.coins;
   $('shopEarned').textContent = state.earned;
   const earTry = selId && shop[selId] && shop[selId].slot === 'ear' && !LONG_EARS.includes(trying.species);
   $('shopStage').innerHTML = mascot(selId && shop[selId] && shop[selId].slot === 'eye' ? 'happy' : 'cheer', earTry ? Object.assign({}, trying, {species: 'sp_bunny'}) : trying);
   const sets = state.sets || {};
-  const setHtml = Object.keys(sets).length ? '<h3>👑 套裝 <small class="gsub">整套買打 8 折，要達到關鍵物品 🔑 的星星＋徽章；也可以在下面單買</small></h3><div class="items sets">' + Object.keys(sets).map(id => {
+  const filterBar = '<div class="sfbar" role="group" aria-label="篩選">' + SHOP_FILTERS.map(([k, t]) => `<button type="button" class="chip${shopFilter === k ? ' on' : ''}" data-sf="${k}">${t}</button>`).join('') + '</div>';
+  const setHtml = (shopFilter === 'all' || shopFilter === 'new') && Object.keys(sets).length ? '<h3>👑 套裝 <small class="gsub">整套買打 8 折，要達到關鍵物品 🔑 的星星＋徽章；也可以在下面單買</small></h3><div class="items sets">' + Object.keys(sets).map(id => {
     const st = sets[id], key = shop[st.key], all = st.items.every(has);
     const pv = Object.assign({}, DEFAULT_LOOK, setLook(st));
     return `<button class="item set${selId === 'set:' + id ? ' sel' : ''}" data-set="${id}">${mascot('happy', pv)}${esc(st.name)}
       <small>${all ? '整套都有了' : locked(key) ? '🔒 ' + req(key) + ' 解鎖' : req(key) + '・' + IC.coin + setPrice(st, owned)}</small></button>`;
   }).join('') + '</div>' : '';
-  $('shopList').innerHTML = shopBoard() + setHtml + SLOTS.map(([slot, label]) => `<h3>${label}${slot === 'ear' ? ' <small class="gsub">小兔、小狗、大麥町、吉娃娃、柯基、小狐狸的耳朵，獨角獸的鬃毛；試穿時會先借小兔給你看</small>' : slot === 'doll' ? ' <small class="gsub">穿上會蓋住外套和裙子・褲子</small>' : ''}</h3><div class="items">` +
-    Object.keys(shop).filter(id => shop[id].slot === slot && !(shop[id].mine && !(state.flag && state.flag.grid))).map(id => {
+  let shown = 0;
+  $('shopList').innerHTML = shopBoard() + filterBar + setHtml + SLOTS.map(([slot, label]) => { const ids = order(Object.keys(shop).filter(id => shop[id].slot === slot && !(shop[id].mine && !(state.flag && state.flag.grid)))); shown += ids.length; return !ids.length ? '' : `<h3>${label}${slot === 'ear' ? ' <small class="gsub">小兔、小狗、大麥町、吉娃娃、柯基、小狐狸的耳朵，獨角獸的鬃毛；試穿時會先借小兔給你看</small>' : slot === 'doll' ? ' <small class="gsub">穿上會蓋住外套和裙子・褲子</small>' : ''}</h3><div class="items">` +
+    ids.map(id => {
       const it = shop[id], wear = state.outfit[slot] === id;
       const pv = Object.assign({}, DEFAULT_LOOK, {[slot]: id}, slot === 'ear' ? {species: LONG_EARS.includes(state.outfit.species) ? state.outfit.species : 'sp_bunny'} : slot === 'hair' ? {hat: 'hat_none'} : {});
       return `<button class="item${wear ? ' on wear' : ''}${selId === id ? ' sel' : ''}" data-id="${id}">${it.mystery ? `<span class="myst">${mascot('happy', pv)}</span>` : mascot('happy', pv)}${it.key ? '🔑 ' : ''}${it.until ? '🎄 ' : ''}${esc(it.name)}${it.set && sets[it.set] ? `<span class="settag">${esc(sets[it.set].name.replace('套裝', ''))}</span>` : ''}
         <small>${wear ? '穿著中' : has(id) ? '已擁有' : it.soon ? '🔜 ' + md(it.soon) + '8 點上架' : (locked(it) ? '🔒 ' + req(it) + ' 解鎖' : (it.stars || it.badges || it.need ? req(it) + '・' : '') + priceTag(it))}</small></button>`;
-    }).join('') + '</div>').join('');
+    }).join('') + '</div>'; }).join('') + (shown ? '' : '<p class="small" style="text-align:center;opacity:.8">這裡還沒有東西，換一個篩選看看。</p>');
   const b = $('bShopAct');
   if (!selId){ b.disabled = true; b.textContent = '選一樣東西'; return; }
   if (selId.startsWith('set:')){
