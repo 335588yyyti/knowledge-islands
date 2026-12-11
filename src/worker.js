@@ -236,6 +236,7 @@ const SHOP = {
   /* 許願池（12/6）：fixed 固定價格（不漲價）；until 是下架日（那天早上 8 點起買不到，已經買的照樣能穿） */
   coat_vjacket: { slot: 'coat', name: '紅色 V 字夾克', price: 100, wish: true, fixed: true },
   acc_foxmask: { slot: 'acc', name: '狐狸面具', price: 80, wish: true, fixed: true },
+  acc_guitar: { slot: 'acc', name: '紅色電吉他', price: 100, wish: true, fixed: true },
   sp_roach: { slot: 'species', name: '蟑螂', price: 120, wish: true, fixed: true },
   hat_xmas: { slot: 'hat', name: '聖誕帽', price: 60, wish: true, fixed: true, until: '2027-01-01', set: 'set_xmas' },
   coat_xmas: { slot: 'coat', name: '聖誕毛衣', price: 80, wish: true, fixed: true, until: '2027-01-01', set: 'set_xmas', key: true },
