@@ -1139,6 +1139,11 @@ try {
     const head = '版本\t年級\t學期\t科目\t單元\t觀念\t題型\t題目\t選項A\t選項B\t選項C\t選項D\t答案\t解析\t情境\n';
     const tsv = head + units.flatMap((u, i) => [1, 2].map(k => ['', 6, '上', '綜合活動', u, '最高原則', '是非', `畢旅測試題 ${i}-${k}`, '', '', '', '', 'O', '依據【最高原則】', ''].join('\t'))).join('\n');
     assert.equal((await xx('xImportQuestions', tsv)).ok.added, 6);
+    // Claude 換題：照單元找題目、刪掉沒人答過的
+    const found = (await xx('xFindQuestions', '戶外教育行前須知 第一回')).ok;
+    assert.equal(found.length, 2);
+    assert.equal((await xx('xDeleteQuestions', [found[0].id])).ok.deleted, 1);
+    assert.ok((await xx('xImportQuestions', tsv)).ok.added === 1, '刪掉的那題可以重新匯入');
     const keys = units.map(u => '通用｜6上｜綜合活動｜' + u);
     const pw = 'new-pass-1';  // 前面的測試改過老師密碼
     const before = (await call('tDashboard', pw, 'DEMO')).ok.cls.units;

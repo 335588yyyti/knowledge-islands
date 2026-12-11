@@ -649,7 +649,7 @@ async function bumpBank(ctx) {
   await ctx.run("INSERT INTO settings (key, value) VALUES ('qver', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", v);
   QCACHE = null; ctx._bank = null; if (ctx._set) ctx._set.qver = v;
 }
-const BANK_WRITERS = new Set(['tImport', 'xImportQuestions', 'xEditQuestion', 'tSaveQuestion', 'tSetEnabled', 'tDeleteQuestions', 'tRenameUnit']);
+const BANK_WRITERS = new Set(['tImport', 'xImportQuestions', 'xEditQuestion', 'xDeleteQuestions', 'tSaveQuestion', 'tSetEnabled', 'tDeleteQuestions', 'tRenameUnit']);
 
 async function poolFor(ctx, units) {
   if (!units || !units.length) return [];
@@ -1951,6 +1951,17 @@ API.tSetEnabled = async (ctx, pw, ids, enabled) => {
 /** 刪除題目。作答過的題目會保留紀錄，改成停用，以免弄亂統計 */
 API.tDeleteQuestions = async (ctx, pw, ids) => {
   await checkPw(ctx, pw);
+  return deleteQuestions(ctx, ids);
+};
+/** Claude 用：刪題目（老師說要換新版時）。沒人答過的才真的刪，答過的改成停用，不會弄亂紀錄 */
+API.xDeleteQuestions = async (ctx, ids) => { checkImport(ctx); return deleteQuestions(ctx, ids); };
+/** Claude 用：照單元名稱找題目（只回題號、單元、題目、答案），刪除或修改前核對用 */
+API.xFindQuestions = async (ctx, unitPrefix) => {
+  checkImport(ctx);
+  const k = str(unitPrefix, 60); if (!k) fail('缺少單元名稱。');
+  return ctx.all('SELECT id, unit, type, text, answer, enabled FROM questions WHERE unit LIKE ? ORDER BY unit, id LIMIT 500', k + '%');
+};
+async function deleteQuestions(ctx, ids) {
   const list = JSON.stringify((ids || []).map(x => str(x, 40)).slice(0, 1000));
   const used = await ctx.all('SELECT DISTINCT qid FROM logs WHERE qid IN (SELECT value FROM json_each(?))', list);
   const usedSet = JSON.stringify(used.map(r => r.qid));
@@ -1959,7 +1970,7 @@ API.tDeleteQuestions = async (ctx, pw, ids) => {
     ctx.stmt('DELETE FROM questions WHERE id IN (SELECT value FROM json_each(?)) AND id NOT IN (SELECT value FROM json_each(?))', list, usedSet)
   ]);
   return { deleted: JSON.parse(list).length - used.length, disabled: used.length };
-};
+}
 
 /* ---------- 圖片 ---------- */
 
