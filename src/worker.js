@@ -238,6 +238,7 @@ const SHOP = {
   acc_foxmask: { slot: 'acc', name: '狐狸面具', price: 80, wish: true, fixed: true },
   acc_guitar: { slot: 'acc', name: '紅色電吉他', price: 100, wish: true, fixed: true },
   sp_roach: { slot: 'species', name: '蟑螂', price: 120, wish: true, fixed: true },
+  sp_trex: { slot: 'species', name: '霸王龍', price: 120, wish: true, fixed: true },
   hat_xmas: { slot: 'hat', name: '聖誕帽', price: 60, wish: true, fixed: true, until: '2027-01-01', set: 'set_xmas' },
   coat_xmas: { slot: 'coat', name: '聖誕毛衣', price: 80, wish: true, fixed: true, until: '2027-01-01', set: 'set_xmas', key: true },
   /* 「願望成真」徽章限定款 */

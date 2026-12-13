@@ -726,6 +726,9 @@ const SPECIES = {
     front: () => '<g stroke="#4a4566" stroke-width="3" stroke-linecap="round" opacity=".45" fill="none"><path d="M54 40 L56 48 M60 38 L60 47 M66 40 L64 48"/><path d="M20 80 L30 82 M20 90 L30 90 M100 80 L90 82 M100 90 L90 90"/></g>' },
   sp_panda: { back: () => '<circle cx="32" cy="40" r="12" fill="#4a4566"/><circle cx="88" cy="40" r="12" fill="#4a4566"/>',
     face: () => '<ellipse cx="45" cy="63" rx="9" ry="10" transform="rotate(-20 45 63)" fill="#6b6585"/><ellipse cx="75" cy="63" rx="9" ry="10" transform="rotate(20 75 63)" fill="#6b6585"/>', front: () => '' },
+  sp_trex: { back: (c, a) => `<path d="M92 94 Q114 92 118 116 Q104 112 90 112 Z" fill="${c}" stroke="${a}" stroke-width="2" stroke-linejoin="round"/>` + [[99, 95], [106, 97], [112, 102]].map(([x, y]) => `<path d="M${x - 3.5} ${y + 2} L${x} ${y - 6} L${x + 3.5} ${y + 2} Z" fill="${a}"/>`).join(''),
+    front: (c, a) => '<path d="M43 75 Q60 94 77 75 Z" fill="#4a4566"/><path d="M46 76 L49 81 L52 76.6 L55 82 L58 77 L61 82 L64 77 L67 81.5 L70 76.6 L73 80.5 L75 76 Z" fill="#fff"/><path d="M54 87 L56 83.5 L58 87.6 L61 84 L63 87.6 L65 84 L67 86.6 Z" fill="#fff"/><ellipse cx="60" cy="86" rx="5" ry="1.6" fill="#ff8fa3" opacity=".8"/>'
+      + [[40, 96, -20], [80, 96, 20]].map(([x, y, r]) => `<g transform="rotate(${r} ${x} ${y})"><ellipse cx="${x}" cy="${y}" rx="5" ry="7" fill="${a}"/><path d="M${x - 3} ${y + 6} L${x - 4} ${y + 10} M${x} ${y + 7} L${x} ${y + 11} M${x + 3} ${y + 6} L${x + 4} ${y + 10}" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></g>`).join('') },
   sp_dino: { back: (c, a) => '<g fill="' + a + '">' + [[30,52],[38,40],[48,32],[60,29],[72,32],[82,40],[90,52]].map(([x, y]) => `<path d="M${x - 6} ${y + 6} L${x} ${y - 8} L${x + 6} ${y + 6} Z"/>`).join('') + `</g><path d="M96 104 Q118 104 116 88 Q108 98 94 96 Z" fill="${c}"/>`, front: () => '' },
   sp_unicorn: { back: (c, a, e) => `<g fill="none" stroke-width="5" stroke-linecap="round"><path d="M88 40 Q102 52 96 72" stroke="${e || '#ff8fa3'}"/><path d="M94 44 Q106 58 100 76" stroke="${e || '#ffd66b'}"/><path d="M84 38 Q96 48 92 66" stroke="${e || '#9ccfff'}"/></g>`,
     front: () => '<path d="M54 38 L60 8 L66 38 Z" fill="#ffd66b" stroke="#e6a92a" stroke-width="2" stroke-linejoin="round"/><path d="M56 30 L64 27 M57 22 L63 19" stroke="#e6a92a" stroke-width="1.5"/>' },
@@ -1113,11 +1116,13 @@ function shrinkShot(file){
 
 /* ---------- 這次更新了什麼（每個學生看完一次就不再跳出） ---------- */
 const NEWS = {
-  ver: 'isle-2026-12-11',
+  ver: 'trex-2026-12-13',
   // 版本順序：看過舊版本的同學，只看之後新加的段落（since）；沒標 since 的是第一版
-  order: ['launch-2026-11-26', 'wish-hair-2026-11-26', 'keys-2026-12-01', 'wish-xmas-2026-12-06', 'isle-2026-12-11'],
+  order: ['launch-2026-11-26', 'wish-hair-2026-11-26', 'keys-2026-12-01', 'wish-xmas-2026-12-06', 'isle-2026-12-11', 'trex-2026-12-13'],
   // 每一段：標題、項目（圖示、標題、說明）；brief 的段落每項只顯示一行
-  sections: [{ since: 'isle-2026-12-11', title: '🏝️ 島主徽章變成三階', items: [
+  sections: [{ since: 'trex-2026-12-13', title: '🦖 許願池：霸王龍來了！', items: [
+    ['🦖', '新角色：霸王龍', '大家集氣最多的願望！有大牙齒、小短手，還有一條帶刺的大尾巴，顏色跟著波波換，綠色最像喔。']
+  ] }, { since: 'isle-2026-12-11', title: '🏝️ 島主徽章變成三階', items: [
     ['🥉', '見習島主', '那一科精熟 2 個單元。'],
     ['🥈', '小島主', '那一科精熟 4 個單元。'],
     ['🥇', '島主', '那一科目前開放的單元，一個不漏全部精熟（至少開放 4 個單元）。'],
