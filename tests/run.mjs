@@ -659,7 +659,7 @@ try {
   await step('老師增減金幣：加的不算累積金幣、扣到 0 為止、學生收到通知', async () => {
     const c3 = { code: 'DEMO', seat: 3, pin: '3333' }, b = (await call('studentLogin', c3)).ok;
     await t.click('[data-tab="tOverview"]');
-    await t.click('[data-coin="3"]');
+    await t.click('#stuTbl tr:has([data-coin="3"]) .ops summary'); await t.click('[data-coin="3"]');
     assert.ok(await t.isChecked('#coinSeats input[value="3"]'), '按 🪙 會先勾好這位學生');
     await t.fill('#coinAmt', '20'); await t.fill('#coinWhy', '幫忙搬作業');
     t.once('dialog', d => d.accept());
@@ -691,7 +691,7 @@ try {
     assert.ok((await call('buyItem', c3, 'acc_foxmask')).ok.owned.includes('acc_foxmask'));
     const its = (await call('tStudentItems', PW, 'DEMO', 3)).ok.items;
     assert.equal(its.find(x => x.id === 'acc_foxmask').paid, 80);
-    await t.click('[data-items="3"]'); await t.waitForSelector('#refundList [data-ritem="acc_foxmask"]');
+    await t.click('#stuTbl tr:has([data-items="3"]) .ops summary'); await t.click('[data-items="3"]'); await t.waitForSelector('#refundList [data-ritem="acc_foxmask"]');
     t.once('dialog', d => d.accept());
     await t.click('#refundList [data-ritem="acc_foxmask"] [data-refund]'); await toastHas(t, '已退貨');
     const af = (await call('studentLogin', c3)).ok;
@@ -1031,7 +1031,7 @@ try {
     const m0 = (await call('tMastery', pw, 'DEMO')).ok;
     const lb = async () => (await call('leaderboard', { code: 'DEMO', seat: 3, pin: '3333' })).ok.rows.length;
     const n0 = await lb();
-    await t.click('[data-tab="tOverview"]'); await t.click('#stuTbl [data-test="2"]'); await toastHas(t, '設為測試帳號');
+    await t.click('[data-tab="tOverview"]'); await t.click('#stuTbl tr:has([data-test="2"]) .ops summary'); await t.click('#stuTbl [data-test="2"]'); await toastHas(t, '設為測試帳號');
     await t.waitForSelector('#stuTbl tr:last-child .pill:text-is("測試帳號")');
     const d = (await call('tDashboard', pw, 'DEMO')).ok, s2 = d.students.find(x => x.seat === 2);
     assert.ok(s2.isTest); assert.equal(s2.points, 0);

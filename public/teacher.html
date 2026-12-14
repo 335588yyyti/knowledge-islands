@@ -57,6 +57,18 @@ h3{font-size:16px;margin:18px 0 8px}
 .clsLink{flex:0 1 300px;min-width:0}
 .clsLink .copybox code{word-break:break-all}
 .tbl{overflow-x:auto}
+/* 學生表格：自己捲動（橫向捲軸一直看得到），標題列固定在上面，勾選、座號、暱稱固定在左邊 */
+.tbl.stu{max-height:70vh;overflow:auto}
+#stuTbl thead th{position:sticky;top:0;z-index:2;background:var(--card,#fff)}
+#stuTbl td:nth-child(-n+3),#stuTbl th:nth-child(-n+3){position:sticky;background:var(--card,#fff);z-index:1}
+#stuTbl thead th:nth-child(-n+3){z-index:3}
+#stuTbl td:nth-child(1),#stuTbl th:nth-child(1){left:0}
+#stuTbl td:nth-child(2),#stuTbl th:nth-child(2){left:var(--l2,34px)}
+#stuTbl td:nth-child(3),#stuTbl th:nth-child(3){left:var(--l3,76px);box-shadow:2px 0 0 #f1e3c8}
+.ops{position:relative}.ops summary{list-style:none;cursor:pointer;white-space:nowrap}.ops summary::-webkit-details-marker{display:none}
+.opsmenu{display:flex;flex-direction:column;gap:4px;margin-top:4px;background:#fff;border:2px solid #f1e3c8;border-radius:12px;padding:6px}
+.opsmenu .btn2{white-space:nowrap;text-align:left}
+#stuTbl td:last-child{min-width:170px}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
 th{font-size:13px;color:var(--muted);font-weight:500}
@@ -158,10 +170,10 @@ ol.hard{padding-left:20px;margin:0} ol.hard li{margin-bottom:8px;white-space:nor
         </div>
         <p class="muted small" id="rateText"></p>
         <div class="panel hidden" id="lastRedeem" style="background:var(--foam);border-color:var(--sea)"></div>
-        <div class="tbl"><table id="stuTbl"></table></div>
+        <div class="tbl stu"><table id="stuTbl"></table></div>
       </div>
       <div class="panel" id="coinPanel">
-        <h2>🪙 增減金幣</h2>
+        <h2>💰 增減金幣</h2>
         <p class="muted small">勾選學生，輸入要加或扣的金幣（例如 20 或 -30，一次最多 500）和原因。加的金幣只能在衣櫃花，不算進「累積金幣」（不影響換點）；扣金幣最多扣到 0。學生下次登入會收到通知，看得到原因。</p>
         <div class="row small"><label><input type="checkbox" id="coinAll"> 全選</label></div>
         <div class="seats" id="coinSeats"></div>
@@ -658,9 +670,11 @@ function renderOverview(){
         <td class="num">${s.stamps}</td><td class="num" title="累積 ${s.earned} 枚，已換 ${s.earned - s.coinsPending} 枚">${s.coinsPending}</td>
         <td class="num">${s.streak}</td><td class="num">${s.weekDays}</td><td>${pill}${s.hintLocks ? ' <span class="pill p-bad" title="今天很快連續答錯、被關掉提示和答案的次數">🔒 亂按 ' + s.hintLocks + ' 次</span>' : ''}</td>
         <td class="num">${pct === null ? '<span class="muted">—</span>' : pct + '%'}</td><td class="num">${s.wrongNow}</td><td>${s.weak.length ? s.weak.map(w => '<span class="pill p-warn">' + esc(w) + '</span>').join(' ') : '<span class="muted">—</span>'}</td><td class="num" title="${esc(s.badges.join('、'))}">${s.badges.length}</td><td class="num">${s.coins}</td>
-        <td><button class="btn2 sm" data-coin="${s.seat}" title="增減這位學生的金幣">🪙</button> <button class="btn2 sm" data-items="${s.seat}" title="看這位學生買的東西、退貨">👕</button> <button class="btn2 sm" data-redeem="${s.seat}" ${s.points ? '' : 'disabled'}>換點</button> <button class="btn2 sm" data-reset="${s.seat}">重設密碼</button> <button class="btn2 sm" data-test="${s.seat}" data-on="${s.isTest ? 0 : 1}">${s.isTest ? '改回學生' : '設為測試'}</button></td></tr>`;
+        <td><details class="ops"><summary class="btn2 sm">操作 ▾</summary><div class="opsmenu"><button class="btn2 sm" data-coin="${s.seat}">💰 增減金幣</button><button class="btn2 sm" data-items="${s.seat}">👕 買的東西／退貨</button><button class="btn2 sm" data-redeem="${s.seat}" ${s.points ? '' : 'disabled'}>換點</button><button class="btn2 sm" data-reset="${s.seat}">重設密碼</button><button class="btn2 sm" data-test="${s.seat}" data-on="${s.isTest ? 0 : 1}">${s.isTest ? '改回學生' : '設為測試'}</button></div></details></td></tr>`;
     }).join('') + '</tbody>';
   $('cAll').onchange = e => document.querySelectorAll('.cStu:not(:disabled)').forEach(c => c.checked = e.target.checked);
+  // 固定在左邊的三欄：量實際寬度，座號、暱稱才會剛好接在一起
+  requestAnimationFrame(() => { const th = $('stuTbl').querySelectorAll('thead th'); if (th.length > 2){ $('stuTbl').style.setProperty('--l2', th[0].offsetWidth + 'px'); $('stuTbl').style.setProperty('--l3', (th[0].offsetWidth + th[1].offsetWidth) + 'px'); } });
 
   $('weakC').innerHTML = DASH.weakConcepts.length ? DASH.weakConcepts.map(c => {
     const p = Math.round(c.right / c.total * 100);
@@ -723,6 +737,7 @@ $('refundList').addEventListener('click', async e => {
   if (!confirm(`確定把「${name}」從 ${refundSeat} 號的衣櫃拿掉，退 ${amt} 金幣？（學生不會收到通知）`)) return;
   try{ await api('tRefund', PW, CUR.code, refundSeat, tr.dataset.ritem, amt); toast(`已退貨，退回 ${amt} 金幣`); await openRefund(refundSeat); }catch(err){ toast(err.message); }
 });
+document.addEventListener('click', e => { document.querySelectorAll('#stuTbl details.ops[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('.opsmenu button')) d.open = false; }); });
 $('stuTbl').addEventListener('click', async e => {
   const ib = e.target.closest('[data-items]');
   if (ib){ openRefund(Number(ib.dataset.items)); return; }

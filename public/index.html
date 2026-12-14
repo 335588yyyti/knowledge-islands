@@ -1199,7 +1199,7 @@ function askPopup(){
   const reps = (an && an.reps) || [], corr = (an && an.corr) || [], wish = (an && an.wish) || [], coin = (an && an.coin) || [];
   if (!an || (!an.pub.length && !an.mine.length && !fr && !reps.length && !corr.length && !wish.length && !coin.length)) return null;
   const secs = [];
-  if (coin.length) secs.push({ title: '🪙 老師調整了你的金幣', items: coin.map(c => [c.amount > 0 ? '🎁' : '📉', (c.amount > 0 ? '老師給你 +' + c.amount : '老師扣了 ' + (-c.amount)) + ' 金幣', c.reason || (c.amount > 0 ? '繼續加油！' : '下次要注意喔。')]) });
+  if (coin.length) secs.push({ title: '💰 老師調整了你的金幣', items: coin.map(c => [c.amount > 0 ? '🎁' : '📉', (c.amount > 0 ? '老師給你 +' + c.amount : '老師扣了 ' + (-c.amount)) + ' 金幣', c.reason || (c.amount > 0 ? '繼續加油！' : '下次要注意喔。')]) });
   if (wish.length) secs.push({ title: '🌠 你的願望', items: wish.map(w => w.status === 'done' ? ['🎉', '你許的願望實現了！「' + w.text.slice(0, 30) + '」', (w.note ? w.note + '。' : '') + '快去衣櫃看看！']
     : w.status === 'public' ? ['⭐', '你的願望公開了！「' + w.text.slice(0, 30) + '」', '全班都看得到，大家可以幫你集氣。' + (w.note ? '老師說：' + w.note : '')]
     : ['💭', '你的願望這次沒有採用「' + w.text.slice(0, 30) + '」', w.note ? '老師說：' + w.note : '下週還可以再許一個願望喔！']) });
