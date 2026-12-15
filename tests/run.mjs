@@ -976,9 +976,15 @@ try {
     assert.ok(z.stamp, '國語島過關蓋印章'); assert.equal(z.focusBonus, 0);
     assert.equal(z.coins, Math.round(z.correct * 1.5));
     const m = await play1('數學');
-    assert.equal(m.focusBonus, 5, '國語、數學都過關：每日任務 +5');
-    assert.equal(m.coins, Math.round(m.correct * 1.5) + 5);
-    assert.deepEqual(m.state.focus.done.sort(), ['★', '國語', '數學'].sort());
+    assert.equal(m.focusBonus, 0, '有段考時，每日任務還差段考衝刺島');
+    assert.equal(m.coins, Math.round(m.correct * 1.5));
+    assert.ok(m.state.focus.examTask);
+    // 段考衝刺島：有設定考試就金幣 ×1.5，也是每日任務的一項
+    const x = await play1('段考');
+    assert.equal(x.focusBonus, 5, '國語、數學、段考衝刺島都過關：每日任務 +5');
+    assert.equal(x.coins, Math.round(x.correct * 1.5) + 5);
+    assert.deepEqual(x.focusSubjects, ['國語', '數學', '段考衝刺島']);
+    assert.deepEqual(x.state.focus.done.sort(), ['★', '國語', '數學', '段考'].sort());
     const lit = await play1('素養:數學');
     assert.equal(lit.coins, Math.round(lit.correct * 2), '數學素養島金幣 2 倍');
     // 看提示後第二次答對：拿一半金幣，但精熟照第一次（答錯）算
@@ -1095,16 +1101,41 @@ try {
     assert.equal(af.flag.grid, g1); assert.equal(af.outfit.flag, 'flag_mine');
     // 許願池：每週 1 個 → 老師公開 → 別人集氣；Claude 用匯入鑰匙讀得到
     const c1w = { code: 'DEMO', seat: 1, pin: '1234' }, c3w = { code: 'DEMO', seat: 3, pin: '3333' };
-    assert.ok((await call('makeWish', c1w, '想要太空貓的頭盔', '')).ok);
+    const sql = q => execSync(`npx wrangler d1 execute DB --local --persist-to ${dir} --command "${q}"`, { stdio: 'ignore' });
+    // 許願要先付 20 金幣許願金
+    sql("UPDATE students SET coins = 10 WHERE class_code = 'DEMO' AND seat = 1");
+    assert.match((await call('makeWish', c1w, '想要太空貓的頭盔', '')).err, /許願金/);
+    sql("UPDATE students SET coins = 100 WHERE class_code = 'DEMO' AND seat = 1");
+    assert.equal((await call('makeWish', c1w, '想要太空貓的頭盔', '')).ok.coins, 80);
     assert.match((await call('makeWish', c1w, '再一個', '')).err, /這週已經許過願/);
     const wl = (await call('tWishes', pw, 'DEMO')).ok;
     assert.equal(wl[0].status, 'pending');
     assert.equal((await call('wishes', c3w)).ok.pub.length, 0, '審核前全班看不到');
+    assert.equal(wl[0].fee, 20);
     assert.ok((await call('tWish', pw, wl[0].id, 'public', '')).ok);
+    assert.match((await call('voteWish', c1w, wl[0].id)).err, /自己/, '不能幫自己集氣');
     assert.equal((await call('voteWish', c3w, wl[0].id)).ok, true);
-    assert.equal((await call('wishes', c3w)).ok.pub[0].votes, 1);
+    let wv = (await call('wishes', c3w)).ok;
+    assert.equal(wv.pub[0].votes, 1); assert.equal(wv.pub[0].left, 14, '公開後有 14 天可以集氣'); assert.ok(wv.votedWeek);
+    // 集氣一人一週一次：另一個公開的願望這週不能再集氣；收回這週的集氣就可以換
+    sql("INSERT INTO wishes (ts, week, class_code, seat, text, image, status, public_day) VALUES ('2026-01-01 08:00', '2026-01-01', 'DEMO', 2, '想要彩虹翅膀', '', 'public', date('now', '+8 hours'))");
+    const other = (await call('wishes', c3w)).ok.pub.find(w => w.text === '想要彩虹翅膀');
+    assert.match((await call('voteWish', c3w, other.id)).err, /這週已經集氣過/);
+    assert.equal((await call('voteWish', c3w, wl[0].id)).ok, false);
+    assert.equal((await call('voteWish', c3w, other.id)).ok, true);
+    assert.equal((await call('voteWish', c3w, wl[0].id)).err.includes('這週已經集氣過'), true);
+    assert.equal((await call('voteWish', c3w, other.id)).ok, false);
+    assert.equal((await call('voteWish', c3w, wl[0].id)).ok, true);
+    // 公開 14 天還沒實現：自動算失敗，許願的同學收到通知
+    sql("UPDATE wishes SET public_day = '2026-01-01' WHERE text = '想要彩虹翅膀'");
+    wv = (await call('wishes', c3w)).ok;
+    assert.ok(!wv.pub.some(w => w.text === '想要彩虹翅膀'), '時間到就不在公開的願望裡');
+    assert.equal((await call('tWishes', pw, 'DEMO')).ok.find(w => w.text === '想要彩虹翅膀').status, 'expired');
     const xw = (await (await fetch(BASE + '/api/xWishes', { method: 'POST', headers: { 'x-import-token': IMPORT_TOKEN }, body: JSON.stringify({ args: [] }) })).json()).ok;
     assert.ok(xw.some(w => w.text === '想要太空貓的頭盔'));
+    // 商品擁有人數統計（挑要預告下架的）：不含測試帳號
+    const xi = (await (await fetch(BASE + '/api/xItemStats', { method: 'POST', headers: { 'x-import-token': IMPORT_TOKEN }, body: JSON.stringify({ args: [] }) })).json()).ok;
+    assert.ok(xi.students > 0 && xi.items.length > 50 && xi.items[0].owners <= xi.items[xi.items.length - 1].owners);
     // 願望的結果：許願的同學下次登入收到通知，看過就不再跳
     const wn = (await call('studentLogin', c1w)).ok.askNews.wish;
     assert.ok(wn.length === 1 && wn[0].status === 'public', '公開集氣也通知許願的同學');
@@ -1113,15 +1144,27 @@ try {
     const xs = async (...args) => (await (await fetch(BASE + '/api/xSetWish', { method: 'POST', headers: { 'x-import-token': IMPORT_TOKEN }, body: JSON.stringify({ args }) })).json());
     assert.ok(!(await call('studentLogin', c1w)).ok.badges.includes('wish1'));
     assert.match((await call('buyItem', c1w, 'pet_wishstar')).err, /願望成真/, '沒有徽章買不到徽章限定款');
-    assert.ok((await xs(wl[0].id, 'done', '太空貓頭盔上架了')).ok);
-    assert.ok((await call('studentLogin', c1w)).ok.badges.includes('wish1'), '實現了：當下拿到「願望成真」徽章');
+    // 實現了：許願金扣抵，差額自動扣；金幣不夠就等存夠了（下次登入）再自動買
+    sql("UPDATE students SET coins = 10 WHERE class_code = 'DEMO' AND seat = 1");
+    assert.match((await xs(wl[0].id, 'done', '太空貓頭盔上架了', 'nope_item')).err, /沒有這個商品/);
+    assert.ok((await xs(wl[0].id, 'done', '太空貓頭盔上架了', 'hat_xmas')).ok);
+    let lw = (await call('studentLogin', c1w)).ok;
+    assert.ok(lw.badges.includes('wish1'), '實現了：當下拿到「願望成真」徽章');
+    assert.ok(!lw.owned.includes('hat_xmas') && lw.coins === 10, '金幣不夠：先不買');
+    assert.equal(lw.askNews.wish[0].owe, 40); assert.equal(lw.askNews.wish[0].paid, false);
+    assert.equal((await call('wishes', c1w)).ok.mine.find(w => w.id === wl[0].id).owe, 40);
+    sql("UPDATE students SET coins = 100 WHERE class_code = 'DEMO' AND seat = 1");
+    lw = (await call('studentLogin', c1w)).ok;
+    assert.ok(lw.owned.includes('hat_xmas'), '存夠了：登入時自動買'); assert.equal(lw.coins, 60, '聖誕帽 60 − 許願金 20 = 再扣 40');
+    assert.equal((await call('wishes', c1w)).ok.mine.find(w => w.id === wl[0].id).owe, 0);
     assert.match((await xs(wl[0].id, 'nope', '')).err, /處理方式/);
     // 實現了／不採用就結案：不能再改，後台收到「已結案」小列表
     assert.match((await call('tWish', pw, wl[0].id, 'public', '')).err, /結案/);
     assert.match((await xs(wl[0].id, 'declined', '')).err, /結案/);
     await t.click('[data-tab="tWishes"]');
     await t.waitForFunction(() => document.querySelector('#wishDone').textContent.includes('已結案'));
-    assert.match(await t.textContent('#wishDone'), /想要太空貓的頭盔[\s\S]*實現了：太空貓頭盔上架了/);
+    assert.match(await t.textContent('#wishDone'), /想要太空貓的頭盔[\s\S]*實現了（聖誕帽，已自動買給他）：太空貓頭盔上架了/);
+    assert.match(await t.textContent('#wishDone'), /想要彩虹翅膀[\s\S]*集氣時間到/);
     assert.ok(!(await t.$('#wishList [data-wish="' + wl[0].id + '"]')), '結案的不在上面的卡片裡');
     const pw1 = await page('/?c=DEMO');
     await pw1.fill('#iSeat', '1'); await pw1.fill('#iPin', '1234'); await pw1.click('#bLogin'); await pw1.waitForSelector('#vMap:not(.hidden)'); await closeNews(pw1);
@@ -1173,23 +1216,37 @@ try {
     assert.ok((await call('tAwardBadge', pw, 'DEMO', [3], idOf('乾淨整潔'), '')).ok);
     assert.ok((await call('buyItem', c, 'pet_bubble')).ok.owned.includes('pet_bubble'), '乾淨整潔就能買泡泡精靈');
     assert.ok((await call('buyItem', c, 'hat_bubblecrown')).ok.owned.includes('hat_bubblecrown'), '兩個都有就能買泡泡皇冠');
-    // 🎁 聖誕禮包：每週只能買一包；打開拿到金幣、星星或一件新衣服
+    // 🎁 聖誕禮包：每種每週可以買一包；打開拿到幾樣還沒有的商品，原價合計在禮包價格到 1.3 倍之間（差一點就補 10、20 金幣）
     st = (await call('studentLogin', c)).ok;
-    assert.ok(st.gift.open && !st.gift.boughtThisWeek && st.gift.list.map(x => x.id).join() === 'small,mid,big');
+    assert.ok(st.gift.open && st.gift.list.map(x => x.id).join() === 'small,mid,big' && st.gift.list.every(x => !x.bought && x.enough));
+    assert.deepEqual(st.gift.list.map(x => x.price), [80, 200, 450]);
     const g = (await call('buyGift', c, 'big')).ok;
-    assert.ok(['coins', 'stars', 'item'].includes(g.prize.kind), JSON.stringify(g.prize));
-    if (g.prize.kind === 'coins') { assert.ok(g.prize.amount >= 60 && g.prize.amount <= 200); assert.equal(g.coins, st.coins - 120 + g.prize.amount); }
-    if (g.prize.kind === 'stars') { assert.ok(g.prize.amount >= 3 && g.prize.amount <= 4); assert.equal(g.stars, st.stars + g.prize.amount); assert.equal(g.coins, st.coins - 120); }
-    if (g.prize.kind === 'item') { assert.ok(g.owned.includes(g.prize.item) && !st.owned.includes(g.prize.item)); assert.equal(g.coins, st.coins - 120); }
-    assert.ok(g.gift.boughtThisWeek);
-    assert.match((await call('buyGift', c, 'small')).err, /這週已經買過/, '一週只能買一包');
+    assert.equal(g.prize.items.length, 5, JSON.stringify(g.prize));
+    const worth = g.prize.items.reduce((a, x) => a + x.price, 0);
+    assert.ok(worth + g.prize.coins >= 450 && worth + g.prize.coins <= 585 && [0, 10, 20].includes(g.prize.coins), JSON.stringify(g.prize));
+    assert.ok(g.prize.items.every(x => g.owned.includes(x.id) && !st.owned.includes(x.id)), '都是還沒有的商品');
+    assert.ok(g.prize.items.every(x => !g.shop[x.id].stars && !g.shop[x.id].need), '不會抽到要星星、徽章的商品');
+    assert.equal(g.coins, st.coins - 450 + g.prize.coins);
+    assert.equal(g.earned, st.earned, '禮包的金幣不算進累積賺到');
+    assert.ok(g.gift.list.find(x => x.id === 'big').bought);
+    assert.match((await call('buyGift', c, 'big')).err, /這週已經買過大禮包/, '同一種一週只能買一包');
+    const g2 = (await call('buyGift', c, 'small')).ok;
+    assert.ok(g2.prize.items.length === 2 || (g2.prize.items.length === 1 && g2.prize.coins > 0), JSON.stringify(g2.prize));
+    assert.ok(g2.prize.items.reduce((a, x) => a + x.price, 0) + g2.prize.coins >= 80);
+    // 後台退貨清單：禮包抽到的商品記 0 元
+    const its = (await call('tStudentItems', pw, 'DEMO', 3)).ok.items;
+    assert.equal(its.find(x => x.id === g.prize.items[0].id).paid, 0);
     const gp = await page('/?c=DEMO');
     await gp.fill('#iSeat', '3'); await gp.fill('#iPin', '3333'); await gp.click('#bLogin'); await gp.waitForSelector('#vMap:not(.hidden)'); await closeNews(gp);
     await gp.click('#bShop'); await gp.waitForSelector('#vShop:not(.hidden)');
     await gp.click('#tabGift');
     assert.equal(await gp.locator('#shopGift .gift').count(), 3);
-    assert.match(await gp.textContent('#shopGift'), /這週已經買過了/);
+    assert.match(await gp.textContent('#shopGift'), /這週買過了/);
     assert.ok(await gp.locator('#shopGift [data-gift="small"]').isDisabled());
+    assert.ok(!(await gp.locator('#shopGift [data-gift="mid"]').isDisabled()), '中禮包這週還可以買');
+    await gp.click('#shopGift [data-gift="mid"]');
+    await gp.waitForFunction(() => document.querySelector('#giftMsg').textContent.includes('拿到'));
+    assert.match(await gp.textContent('#giftMsg'), /打開中禮包[\s\S]*原價[\s\S]*合計價值/);
     // 還原：不要佔掉後面測試的特價限買次數
     execSync(`npx wrangler d1 execute DB --local --persist-to ${dir} --command "UPDATE students SET sale_buys = 0 WHERE class_code = 'DEMO' AND seat = 3"`, { stdio: 'ignore' });
   });

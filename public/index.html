@@ -254,7 +254,13 @@ label{display:block;font-weight:800;margin-bottom:6px}
 .notice{background:#fff;border:3px solid var(--butter);border-radius:22px;padding:10px 16px;margin-bottom:14px;font-weight:600;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
 .notice b{color:#c98d12;white-space:nowrap}
 .island{position:relative}
-.island.focus{background:rgba(255,246,214,.85);box-shadow:0 0 0 3px #ffd66b inset;transform:scale(1.04)}.fribbon{position:absolute;top:-10px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#ffd66b;color:#4a4566;font-size:12px;font-weight:800;border-radius:999px;padding:2px 10px;z-index:1}
+.island.focus{background:rgba(255,246,214,.85);box-shadow:0 0 0 3px #ffd66b inset;transform:scale(1.04)}
+.island.examisle{background:linear-gradient(135deg,rgba(255,236,242,.95),rgba(255,248,214,.95));box-shadow:0 0 0 3px #ff8fa3 inset,0 0 18px rgba(255,143,163,.55);transform:scale(1.04);overflow:visible;animation:exglow 2.4s ease-in-out infinite}
+.island.examisle .fribbon{background:#ff8fa3;color:#fff}
+.island.examisle .spk{position:absolute;font-size:16px;pointer-events:none;animation:twinkle 1.6s ease-in-out infinite}
+@keyframes exglow{0%,100%{box-shadow:0 0 0 3px #ff8fa3 inset,0 0 10px rgba(255,143,163,.35)}50%{box-shadow:0 0 0 3px #ff8fa3 inset,0 0 22px rgba(255,214,107,.8)}}
+@keyframes twinkle{0%,100%{opacity:.2;transform:scale(.7)}50%{opacity:1;transform:scale(1.15)}}
+@media (prefers-reduced-motion:reduce){.island.examisle,.island.examisle .spk{animation:none}}.fribbon{position:absolute;top:-10px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#ffd66b;color:#4a4566;font-size:12px;font-weight:800;border-radius:999px;padding:2px 10px;z-index:1}
 .island.mission{background:rgba(255,255,255,.75);box-shadow:0 0 0 4px var(--butter)}
 .ribbon{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:var(--peach);color:#fff;font-size:13px;font-weight:800;border-radius:999px;padding:2px 12px;white-space:nowrap;z-index:1}
 .qimg.big{max-height:none;cursor:zoom-out}
@@ -1121,11 +1127,16 @@ function shrinkShot(file){
 
 /* ---------- 這次更新了什麼（每個學生看完一次就不再跳出） ---------- */
 const NEWS = {
-  ver: 'trex-2026-12-13',
+  ver: 'gift-2026-12-15',
   // 版本順序：看過舊版本的同學，只看之後新加的段落（since）；沒標 since 的是第一版
-  order: ['launch-2026-11-26', 'wish-hair-2026-11-26', 'keys-2026-12-01', 'wish-xmas-2026-12-06', 'isle-2026-12-11', 'trex-2026-12-13'],
+  order: ['launch-2026-11-26', 'wish-hair-2026-11-26', 'keys-2026-12-01', 'wish-xmas-2026-12-06', 'isle-2026-12-11', 'trex-2026-12-13', 'gift-2026-12-15'],
   // 每一段：標題、項目（圖示、標題、說明）；brief 的段落每項只顯示一行
-  sections: [{ since: 'trex-2026-12-13', title: '🦖 許願池：霸王龍來了！', items: [
+  sections: [{ since: 'gift-2026-12-15', title: '🎁 聖誕禮包、徽章限定商品、許願池新規則', items: [
+    ['🎁', '聖誕禮包（賣到 12/31）', '小禮包 80、中禮包 200、大禮包 450 金幣。打開會隨機拿到幾樣你還沒有的商品，原價加起來一定比禮包貴！每種禮包每週可以買 1 包。在衣櫃的「🎁 聖誕禮包」。'],
+    ['🧹', '老師徽章限定商品', '小掃把：有「我很乾淨」或「乾淨整潔」徽章就能買。肥皂泡泡精靈：要有「乾淨整潔」。泡泡皇冠：兩個徽章都要有！'],
+    ['🌠', '許願池新規則', '許願要先付 20 金幣許願金。公開後有 14 天可以集氣，時間到還沒實現就算失敗，許願金不退。實現時許願金會扣抵價錢，商品直接放進你的衣櫃。集氣每人每週 1 次，不能幫自己集氣。'],
+    ['📚', '段考衝刺島變亮了', '有段考時，段考衝刺島金幣×1.5，在那裡過關也能蓋印章，每日任務也多一項「段考衝刺島」！']
+  ] }, { since: 'trex-2026-12-13', title: '🦖 許願池：霸王龍來了！', items: [
     ['🦖', '新角色：霸王龍', '大家集氣最多的願望！有大牙齒、小短手，還有一條帶刺的大尾巴，顏色跟著波波換，綠色最像喔。']
   ] }, { since: 'isle-2026-12-11', title: '🏝️ 島主徽章變成三階', items: [
     ['🥉', '見習島主', '那一科精熟 2 個單元。'],
@@ -1205,7 +1216,8 @@ function askPopup(){
   if (!an || (!an.pub.length && !an.mine.length && !fr && !reps.length && !corr.length && !wish.length && !coin.length)) return null;
   const secs = [];
   if (coin.length) secs.push({ title: '💰 老師調整了你的金幣', items: coin.map(c => [c.amount > 0 ? '🎁' : '📉', (c.amount > 0 ? '老師給你 +' + c.amount : '老師扣了 ' + (-c.amount)) + ' 金幣', c.reason || (c.amount > 0 ? '繼續加油！' : '下次要注意喔。')]) });
-  if (wish.length) secs.push({ title: '🌠 你的願望', items: wish.map(w => w.status === 'done' ? ['🎉', '你許的願望實現了！「' + w.text.slice(0, 30) + '」', (w.note ? w.note + '。' : '') + '快去衣櫃看看！']
+  if (wish.length) secs.push({ title: '🌠 你的願望', items: wish.map(w => w.status === 'done' ? ['🎉', '你許的願望實現了！「' + w.text.slice(0, 30) + '」', (w.note ? w.note + '。' : '') + (w.item ? (w.paid ? '「' + w.item + '」已經自動買好，放進你的衣櫃了（許願金已經扣抵）！' : '「' + w.item + '」要再付 ' + w.owe + ' 金幣（許願金已經扣抵），金幣存夠了，下次登入就會自動買給你！') : '快去衣櫃看看！')]
+    : w.status === 'expired' ? ['⌛', '你的願望集氣時間到了「' + w.text.slice(0, 30) + '」', '這次沒有實現，許願金不退。下週還可以再許一個願望喔！']
     : w.status === 'public' ? ['⭐', '你的願望公開了！「' + w.text.slice(0, 30) + '」', '全班都看得到，大家可以幫你集氣。' + (w.note ? '老師說：' + w.note : '')]
     : ['💭', '你的願望這次沒有採用「' + w.text.slice(0, 30) + '」', w.note ? '老師說：' + w.note : '下週還可以再許一個願望喔！']) });
   if (corr.length) secs.push({ title: '📢 題目更正', items: corr.map(c => [c.kind === 'off' ? '🚫' : '✏️', c.subject + '・' + c.unit + '「' + c.text.slice(0, 60) + '」', c.kind === 'off' ? '這題有錯，已經停用了。' : '已修正：正確答案是 ' + c.answer + (c.explain ? '。' + c.explain : '')]).concat([['🙏', '謝謝同學幫忙找到問題！', '答題時覺得怪怪的，可以先查一查，還是覺得有問題再按「這題怪怪的？」']]) });
@@ -1266,13 +1278,15 @@ function renderMap(){
       <span style="font-size:14px;font-weight:600">考試範圍最近答對 ${ex.mastered} / ${ex.total} 題</span><div class="bar"><i style="width:${pct}%"></i></div></div>`;
   }
   const fo = s.focus || { subjects: [], done: [] }, fs = fo.subjects.join('、');
-  const task = fo.subjects.length ? '<br><b>🎯 今日任務</b>：' + fo.subjects.map(x => esc(x) + (fo.done.includes(x) ? ' ✅' : ' ⬜')).join('　') + (fo.done.includes('★') ? '　完成了，好棒！' : '　都過關再 +' + fo.bonus + ' 金幣') : '';
+  const tasks = fo.subjects.concat(fo.subjects.length && fo.examTask && ex ? ['段考'] : []);
+  const task = fo.subjects.length ? '<br><b>🎯 今日任務</b>：' + tasks.map(x => esc(x === '段考' ? '段考衝刺島' : x) + (fo.done.includes(x) ? ' ✅' : ' ⬜')).join('　') + (fo.done.includes('★') ? '　完成了，好棒！' : '　都過關再 +' + fo.bonus + ' 金幣') : '';
   $('todayText').innerHTML = (s.todayDone
     ? '今天的印章拿到了，好棒！還想玩的話可以繼續賺金幣喔。'
-    : fo.stamp && fs ? '今天要在<b>主力島（' + esc(fs) + '）</b>過關才能蓋印章！答對 ' + Math.ceil(s.perRound * 0.7) + ' 題以上就過關。'
-    : '選一座島出發吧！答對 ' + Math.ceil(s.perRound * 0.7) + ' 題以上，就能蓋今天的印章。') + task;
+    : fo.stamp && fs ? '今天要在<b>主力島（' + esc(fs) + '）</b>' + (fo.examTask && ex ? '或<b>段考衝刺島</b>' : '') + '過關才能蓋印章！答對 ' + Math.ceil(s.perRound * 0.7) + ' 題以上就過關。'
+    : '選一座島出發吧！答對 ' + Math.ceil(s.perRound * 0.7) + ' 題以上，就能蓋今天的印章。') + task
+    + (ex && !(fo.done || []).includes('段考') ? '<br>📚 <b>' + esc(ex.name) + (ex.days ? '倒數 ' + ex.days + ' 天' : '就是今天') + '</b>，去<b>段考衝刺島</b>衝刺吧！金幣×' + (fo.rate || 1.5) + '！' : '');
   const cards = [];
-  if (ex) cards.push(`<button class="island" data-island="段考">${islandSvg({c:'#ff8fa3', d:'#e66d84', ch:'考'}, 2, false)}<div class="name">段考衝刺島</div><div class="meta">只出考試範圍${ex.boost ? '・🔥 考前衝刺金幣×1.5' : ''}</div><div class="bar"><i style="width:${ex.total ? Math.round(ex.mastered / ex.total * 100) : 0}%;background:#ff8fa3"></i></div></button>`);
+  if (ex) cards.push(`<button class="island examisle" data-island="段考"><span class="fribbon">🔥 段考衝刺・金幣×${fo.rate || 1.5}</span><span class="spk" style="top:8px;left:10px">✨</span><span class="spk" style="top:30px;right:12px;animation-delay:.5s">⭐</span><span class="spk" style="bottom:40px;left:16px;animation-delay:1s">✨</span>${islandSvg({c:'#ff8fa3', d:'#e66d84', ch:'考'}, 2, false)}<div class="name">段考衝刺島</div><div class="meta">只出考試範圍${fo.examTask ? '・可以蓋印章' : ''}</div><div class="bar"><i style="width:${ex.total ? Math.round(ex.mastered / ex.total * 100) : 0}%;background:#ff8fa3"></i></div></button>`);
   const focusCards = [], otherCards = [];
   SUBJ.forEach((sj, i) => {
     const cards = fo.subjects.includes(sj.k) ? focusCards : otherCards, isF = cards === focusCards;
@@ -1593,27 +1607,27 @@ function shopTab(id){
   if (id === 'shopWish') renderWish();
 }
 const shopApply = r => { state = Object.assign({}, state, r); trying = Object.assign({}, state.outfit); };
-/* 🎁 聖誕禮包：大中小，每週只能買一包，打開隨機拿到金幣、星星或一件新衣服 */
+/* 🎁 聖誕禮包：大中小，每種每週可以買一包，打開隨機拿到幾樣還沒有的商品（原價合計比禮包價格高） */
 function renderGift(){
   const g = state.gift;
   $('tabGift').classList.toggle('hidden', !(g && g.open));
   if (!g || !g.open) return;
-  const pct = x => Math.round(x * 100) + '%';
-  $('shopGift').innerHTML = '<p class="small">每週只能買 <b>1 包</b>（大中小選一種），每週一重新開放；賣到 12/31。打開會隨機拿到金幣、星星或一件還沒有的衣服！</p>'
-    + (g.boughtThisWeek ? '<p class="small"><b>這週已經買過了，下週一再來！</b></p>' : '')
-    + '<div class="gifts">' + g.list.map(x => `<div class="gift"><div class="gift-box">🎁</div><b>${esc(x.name)}</b><span class="small">金幣 ${x.coins[0]}～${x.coins[1]}（${pct(x.p.coins)}）<br>星星 ${x.stars[0] === x.stars[1] ? x.stars[0] : x.stars[0] + '～' + x.stars[1]} 顆（${pct(x.p.stars)}）<br>${x.itemMax} 金幣以內的衣服（${pct(x.p.item)}）</span><button class="btn small" data-gift="${x.id}" ${g.boughtThisWeek || state.coins < x.price ? 'disabled' : ''}>${x.price} 金幣</button></div>`).join('') + '</div>'
-    + '<p class="small" id="giftMsg"></p>';
+  $('shopGift').innerHTML = '<p class="small">大、中、小禮包<b>每種每週可以買 1 包</b>，每週一重新開放，賣到 12/31。打開會隨機拿到幾樣你還沒有的商品，原價加起來一定比禮包貴！差一點湊不到時，會補 10 或 20 金幣（不算進累積賺到的金幣）。</p>'
+    + '<div class="gifts">' + g.list.map(x => {
+      const why = x.bought ? '這週買過了' : !x.enough ? '可以抽的商品不夠了' : state.coins < x.price ? '還差 ' + (x.price - state.coins) + ' 金幣' : x.price + ' 金幣買一包';
+      return `<div class="gift"><div class="gift-box">🎁</div><b>${esc(x.name)}</b><span class="small">${esc(x.desc)}<br>原價合計 ${x.lo}～${x.hi} 金幣</span><button class="btn small" data-gift="${x.id}" ${x.bought || !x.enough || state.coins < x.price ? 'disabled' : ''}>${why}</button></div>`;
+    }).join('') + '</div><p class="small" id="giftMsg"></p>';
 }
 $('shopGift').addEventListener('click', async e => {
   const b = e.target.closest('[data-gift]'); if (!b) return;
   const x = state.gift.list.find(y => y.id === b.dataset.gift);
-  if (!state.isTest && !confirm('你是「' + state.seat + ' 號' + (state.nick ? ' ' + state.nick : '') + '」嗎？\n確定花 ' + x.price + ' 金幣買「' + x.name + '」？這週就不能再買其他禮包了。\n\n不是你的帳號，請按「取消」並登出。')) return;
+  if (!state.isTest && !confirm('你是「' + state.seat + ' 號' + (state.nick ? ' ' + state.nick : '') + '」嗎？\n確定花 ' + x.price + ' 金幣買「' + x.name + '」？\n\n不是你的帳號，請按「取消」並登出。')) return;
   b.disabled = true;
   try{
     const r = await api('buyGift', cred, x.id);
     shopApply(r); renderShop(); shopTab('shopGift');
-    const p = r.prize;
-    $('giftMsg').innerHTML = '<b>🎉 打開' + esc(x.name) + '：' + (p.kind === 'coins' ? '拿到 ' + p.amount + ' 金幣！' : p.kind === 'stars' ? '拿到 ' + p.amount + ' 顆星星！' : '拿到「' + esc(p.name) + '」！去衣櫃幫波波穿上吧～') + '</b>';
+    const p = r.prize, worth = p.items.reduce((a, y) => a + y.price, 0) + p.coins;
+    $('giftMsg').innerHTML = '<b>🎉 打開' + esc(x.name) + '，拿到：</b><br>' + p.items.map(y => '・' + esc(y.name) + '（原價 ' + y.price + '）').join('<br>') + (p.coins ? '<br>・' + p.coins + ' 金幣' : '') + '<br>合計價值 ' + worth + ' 金幣！去衣櫃幫波波穿上吧～';
     sparkle($('shopStage'));
   }catch(err){ $('giftMsg').textContent = err.message; b.disabled = false; }
 });
@@ -1667,21 +1681,22 @@ $('shopFlag').addEventListener('click', async e => {
   }
 });
 /* 🌠 許願池：寫字或畫圖＋說明，每人每週 1 個；老師審核後公開給全班集氣 */
-const WISH_ST = { pending: '⏳ 老師審核中', public: '🌟 已公開，大家在集氣', done: '🎉 實現了！', declined: '💤 這次沒有採用' };
+const WISH_ST = { pending: '⏳ 老師審核中', public: '🌟 已公開，大家在集氣', done: '🎉 實現了！', declined: '💤 這次沒有採用', expired: '⌛ 集氣時間到，這次沒有實現' };
 let wDraw = false, wHas = false;
 async function renderWish(){
   $('shopWish').innerHTML = '<p class="small">讀取中…</p>';
   try{
     const r = await api('wishes', cred);
-    const form = r.canWish ? `<p class="small">想要什麼新造型？寫下來，也可以畫圖說明。每人每週 1 個願望，老師看過會公開給全班，大家可以集氣！</p>
+    const rule = `<p class="small">📜 <b>許願池規則</b>：每人每週可以許 1 個願望，許願要先付 <b>${r.fee} 金幣許願金</b>。老師公開後，大家有 <b>${r.days} 天</b>可以集氣，時間到還沒實現就算失敗；失敗或沒有採用，許願金都不退。願望實現時，許願金會扣抵價錢，差額自動扣，商品直接放進你的衣櫃（金幣不夠的話，存夠了會自動買）。集氣每人每週 1 次，不能幫自己的願望集氣。</p>`;
+    const form = rule + (r.canWish && r.coins < r.fee ? `<p class="small">🌠 許願要先付 ${r.fee} 金幣許願金，你現在有 ${r.coins} 金幣，再去島上賺一點吧！</p>` : r.canWish ? `<p class="small">想要什麼新造型？寫下來，也可以畫圖說明。老師看過會公開給全班，大家可以集氣！</p>
       <textarea id="wText" maxlength="50" rows="2" style="width:100%" placeholder="例如：想要太空貓的頭盔"></textarea>
       <canvas id="wCan" class="wcan" width="240" height="240"></canvas>
       <div class="fpal" id="wPal">${['#2e2a40', '#e84a5f', '#ffb37a', '#ffd66b', '#3fae7a', '#4f7fb8', '#b79cf0', '#7a5c50', '#ffffff'].map((c, i) => `<button type="button" data-wc="${c}" class="${i ? '' : 'on'}" style="background:${c}${c === '#ffffff' ? ';border:2px solid #c9c6d6' : ''}" aria-label="${c === '#ffffff' ? '白色（也可以當橡皮擦）' : '顏色 ' + (i + 1)}" title="${c === '#ffffff' ? '白色（也可以當橡皮擦）' : ''}"></button>`).join('')}</div>
-      <div class="row"><button class="btn soft small" id="bWClear" type="button">清掉圖</button> <button class="btn small" id="bWish" type="button">🌠 許願</button></div><p class="small" id="wMsg"></p>`
-      : '<p class="small">🌠 這週已經許過願了，下週一再來！</p>';
+      <div class="row"><button class="btn soft small" id="bWClear" type="button">清掉圖</button> <button class="btn small" id="bWish" type="button">🌠 付 ${r.fee} 金幣許願</button></div><p class="small" id="wMsg"></p>`
+      : '<p class="small">🌠 這週已經許過願了，下週一再來！</p>');
     $('shopWish').innerHTML = form
-      + '<h3>🌟 大家的願望</h3>' + (r.pub.length ? r.pub.map(w => `<div class="fa wish"><b>${esc(w.text)}</b>${w.image ? `<img src="${w.image}" alt="願望的圖" loading="lazy">` : ''}<div class="row small">${w.status === 'done' ? '🎉 實現了！' : `<button class="btn soft small" data-vote="${w.id}">${w.voted ? '⭐ 已集氣' : '☆ 我也想要'}</button>`} ⭐ ${w.votes}${w.own ? '　（你的願望）' : ''}</div></div>`).join('') : '<p class="small">還沒有公開的願望。</p>')
-      + '<h3>🗂️ 我的願望</h3>' + (r.mine.length ? r.mine.map(w => `<div class="fa wish"><span class="st">${WISH_ST[w.status] || ''}</span><p>${esc(w.text)}</p>${w.image ? `<img src="${w.image}" alt="我的圖" loading="lazy">` : ''}${w.note ? `<p>👩‍🏫 ${esc(w.note)}</p>` : ''}</div>`).join('') : '<p class="small">還沒有許過願。</p>');
+      + '<h3>🌟 大家的願望</h3>' + (r.pub.length ? r.pub.map(w => `<div class="fa wish"><b>${esc(w.text)}</b>${w.image ? `<img src="${w.image}" alt="願望的圖" loading="lazy">` : ''}<div class="row small">${w.status === 'done' ? '🎉 實現了！' : w.own ? '' : w.voted && !w.votedNow ? '⭐ 你集氣過了' : `<button class="btn soft small" data-vote="${w.id}" ${r.votedWeek && !w.votedNow ? 'disabled' : ''}>${w.votedNow ? '⭐ 已集氣（再按收回）' : '☆ 我也想要'}</button>`} ⭐ ${w.votes}${w.own ? '　（你的願望）' : ''}${w.left != null ? '　⌛ 還剩 ' + w.left + ' 天' : ''}</div></div>`).join('') : '<p class="small">還沒有公開的願望。</p>')
+      + '<h3>🗂️ 我的願望</h3>' + (r.mine.length ? r.mine.map(w => `<div class="fa wish"><span class="st">${WISH_ST[w.status] || ''}</span><p>${esc(w.text)}</p>${w.image ? `<img src="${w.image}" alt="我的圖" loading="lazy">` : ''}${w.note ? `<p>👩‍🏫 ${esc(w.note)}</p>` : ''}${w.left != null ? `<p class="small">⌛ 集氣還剩 ${w.left} 天</p>` : ''}${w.owe ? `<p class="small">💰 「${esc(w.item)}」還要 ${w.owe} 金幣，存夠了下次登入會自動買給你。</p>` : ''}${w.fee ? `<p class="small">許願金 ${w.fee} 金幣</p>` : ''}</div>`).join('') : '<p class="small">還沒有許過願。</p>');
     wHas = false;
     const cv = $('wCan');
     if (cv){
@@ -1699,7 +1714,9 @@ $('shopWish').addEventListener('click', async e => {
   if (e.target.closest('#bWClear')){ const g = $('wCan').getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 240, 240); wHas = false; return; }
   if (v){ try{ await api('voteWish', cred, Number(v.dataset.vote)); renderWish(); }catch(err){ alert(err.message); } return; }
   if (e.target.closest('#bWish')){
-    try{ await api('makeWish', cred, $('wText').value.trim(), wHas ? $('wCan').toDataURL('image/png') : ''); await renderWish(); }
+    const t = $('wText').value.trim();
+    if (t.length >= 2 && !state.isTest && !confirm('許願要先付 20 金幣許願金（沒有實現不會退）。確定要許願嗎？')) return;
+    try{ const r = await api('makeWish', cred, t, wHas ? $('wCan').toDataURL('image/png') : ''); if (r && r.coins != null){ state.coins = r.coins; renderShop(); } await renderWish(); }
     catch(err){ $('wMsg').textContent = err.message; }
   }
 });
@@ -1742,7 +1759,7 @@ const priceTag = it => (it.was ? `<s class="was">${it.was}</s> ` : '') + IC.coin
 /* 衣櫃篩選：全部／新品／買得起的／已經有的（還沒有的排前面） */
 document.addEventListener('click', e => { const b = e.target.closest('[data-sf]'); if (!b) return; shopFilter = b.dataset.sf; renderShop(); });
 let shopFilter = 'all';
-const SHOP_FILTERS = [['all', '全部'], ['new', '🆕 新品'], ['afford', '💰 我買得起的'], ['mine', '👕 我已經有的']];
+const SHOP_FILTERS = [['all', '全部'], ['new', '🆕 新品'], ['retire', '⏳ 即將下架'], ['afford', '💰 我買得起的'], ['mine', '👕 我已經有的']];
 function renderShop(){
   $('tabGift').classList.toggle('hidden', !(state.gift && state.gift.open));
   const shop = state.shop, owned = new Set(state.owned);
@@ -1750,6 +1767,7 @@ function renderShop(){
   const newNames = new Set(((state.shopInfo || {}).lastDrop || {}).items || []);
   const pass = id => { const it = shop[id];
     if (shopFilter === 'new') return !!(it.soon || it.was || it.wish || newNames.has(it.name)) && !(it.price === 0);
+    if (shopFilter === 'retire') return !!(it.retire && it.until);
     if (shopFilter === 'afford') return !has(id) && !it.soon && !it.mystery && !locked(it) && state.coins >= it.price;
     if (shopFilter === 'mine') return owned.has(id);
     return true; };
@@ -1759,7 +1777,7 @@ function renderShop(){
   const earTry = selId && shop[selId] && shop[selId].slot === 'ear' && !LONG_EARS.includes(trying.species);
   $('shopStage').innerHTML = mascot(selId && shop[selId] && shop[selId].slot === 'eye' ? 'happy' : 'cheer', earTry ? Object.assign({}, trying, {species: 'sp_bunny'}) : trying);
   const sets = state.sets || {};
-  const filterBar = '<div class="sfbar" role="group" aria-label="篩選">' + SHOP_FILTERS.map(([k, t]) => `<button type="button" class="chip${shopFilter === k ? ' on' : ''}" data-sf="${k}">${t}</button>`).join('') + '</div>';
+  const filterBar = '<div class="sfbar" role="group" aria-label="篩選">' + SHOP_FILTERS.filter(([k]) => k !== 'retire' || Object.values(shop).some(it => it.retire)).map(([k, t]) => `<button type="button" class="chip${shopFilter === k ? ' on' : ''}" data-sf="${k}">${t}</button>`).join('') + '</div>';
   const setHtml = (shopFilter === 'all' || shopFilter === 'new') && Object.keys(sets).length ? '<h3>👑 套裝 <small class="gsub">整套買打 8 折，要達到關鍵物品 🔑 的星星＋徽章；也可以在下面單買</small></h3><div class="items sets">' + Object.keys(sets).map(id => {
     const st = sets[id], key = shop[st.key], all = st.items.every(has);
     const pv = Object.assign({}, DEFAULT_LOOK, setLook(st));
@@ -1771,7 +1789,7 @@ function renderShop(){
     ids.map(id => {
       const it = shop[id], wear = state.outfit[slot] === id;
       const pv = Object.assign({}, DEFAULT_LOOK, {[slot]: id}, slot === 'ear' ? {species: LONG_EARS.includes(state.outfit.species) ? state.outfit.species : 'sp_bunny'} : slot === 'hair' ? {hat: 'hat_none'} : {});
-      return `<button class="item${wear ? ' on wear' : ''}${selId === id ? ' sel' : ''}" data-id="${id}">${it.mystery ? `<span class="myst">${mascot('happy', pv)}</span>` : mascot('happy', pv)}${it.key ? '🔑 ' : ''}${it.until ? '🎄 ' : ''}${esc(it.name)}${it.set && sets[it.set] ? `<span class="settag">${esc(sets[it.set].name.replace('套裝', ''))}</span>` : ''}
+      return `<button class="item${wear ? ' on wear' : ''}${selId === id ? ' sel' : ''}" data-id="${id}">${it.mystery ? `<span class="myst">${mascot('happy', pv)}</span>` : mascot('happy', pv)}${it.key ? '🔑 ' : ''}${it.until ? (it.retire ? '⏳ ' : '🎄 ') : ''}${esc(it.name)}${it.set && sets[it.set] ? `<span class="settag">${esc(sets[it.set].name.replace('套裝', ''))}</span>` : ''}
         <small>${wear ? '穿著中' : has(id) ? '已擁有' : it.soon ? '🔜 ' + md(it.soon) + '8 點上架' : (locked(it) ? '🔒 ' + req(it) + ' 解鎖' : (it.stars || it.badges || it.need || it.needAll ? req(it) + '・' : '') + priceTag(it))}</small></button>`;
     }).join('') + '</div>'; }).join('') + (shown ? '' : '<p class="small" style="text-align:center;opacity:.8">這裡還沒有東西，換一個篩選看看。</p>');
   const b = $('bShopAct');
@@ -1808,7 +1826,7 @@ function renderShop(){
   else if (state.saleLeft === 0 && it.price > 0){ b.disabled = true; b.textContent = '特價已買滿 ' + state.saleLimit + ' 樣'; $('shopMsg').textContent = '特價期間每人限買 ' + state.saleLimit + ' 樣，你已經買滿了！「' + it.name + '」可以先試穿，特價結束後再用原價買。'; }
   else if (state.coins >= it.price){ b.disabled = false; b.textContent = '用 ' + it.price + ' 金幣買下'; $('shopMsg').textContent = it.was ? '「' + it.name + '」限定特價 ' + it.price + ' 金幣（原價 ' + it.was + '），特價到 ' + md(it.saleEnd) + '早上 8 點！' : '「' + it.name + '」很適合波波喔！'; }
   else { b.disabled = true; b.textContent = '還差 ' + (it.price - state.coins) + ' 金幣'; $('shopMsg').textContent = '再去島上答對幾題，就能買「' + it.name + '」了。'; }
-  if (it.until && !has(selId)){ const e = new Date(Date.parse(it.until + 'T00:00:00Z') - 864e5); $('shopMsg').textContent += '　🎄 季節限定：只賣到 ' + (e.getUTCMonth() + 1) + '/' + e.getUTCDate() + '，之後就買不到了！'; }
+  if (it.until && !has(selId)){ const e = new Date(Date.parse(it.until + 'T00:00:00Z') - 864e5); $('shopMsg').textContent += it.retire ? '　⏳ 即將下架：只賣到 ' + (e.getUTCMonth() + 1) + '/' + e.getUTCDate() + '，之後就買不到了（以後也許會復刻）！' : '　🎄 季節限定：只賣到 ' + (e.getUTCMonth() + 1) + '/' + e.getUTCDate() + '，之後就買不到了！'; }
   if (earTry && !(state.outfit[it.slot] === selId)) $('shopMsg').textContent += '（這是借小兔戴的樣子：耳朵顏色要配小兔、小狗、大麥町、吉娃娃、柯基、小狐狸，獨角獸是換鬃毛）';
   // 測試帳號：看到的跟同學一樣，但點了就能穿（不扣金幣、不受條件限制）
   if (state.isTest && !has(selId) && b.disabled){ b.disabled = false; b.textContent = '用 ' + it.price + ' 金幣買下'; }

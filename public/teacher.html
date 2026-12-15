@@ -432,7 +432,7 @@ ol.hard{padding-left:20px;margin:0} ol.hard li{margin-bottom:8px;white-space:nor
       </div>
       <div class="panel">
         <h2>🌠 衣櫃許願池 <span class="pill p-bad" id="wishCount">0</span></h2>
-        <p class="muted small">學生每週可以許 1 個願望（寫字或畫圖＋說明）。「公開」後全班匿名看得到、可以集氣；做好了按「實現了」；不採用可以寫原因，只有許願的同學看得到。按「實現了」或「不採用」就結案，移到最下面的「已結案」列表，之後不能再改。按下任何處理方式，許願的同學下次登入都會收到通知；按「實現了」時，他會拿到「🌠 願望成真」徽章（有這個徽章才能買許願流星、許願星星髮夾）。想請 Claude 依願望設計新造型，就在對話裡說「看許願池」；許願商品做好會立刻上架、全班跳更新通知，Claude 也會幫你標成「實現了」。</p>
+        <p class="muted small">學生每週可以許 1 個願望（寫字或畫圖＋說明），許願要先付 20 金幣許願金。「公開」後全班匿名看得到、可以集氣，集氣每人每週 1 次、不能幫自己；公開 14 天還沒實現就自動算失敗。失敗或不採用，許願金都不退。Claude 做好許願商品、標「實現了」時，許願金會扣抵價錢、差額自動扣，商品直接放進許願同學的衣櫃（金幣不夠就等他存夠了自動買）。做好了按「實現了」；不採用可以寫原因，只有許願的同學看得到。按「實現了」或「不採用」就結案，移到最下面的「已結案」列表，之後不能再改。按下任何處理方式，許願的同學下次登入都會收到通知；按「實現了」時，他會拿到「🌠 願望成真」徽章（有這個徽章才能買許願流星、許願星星髮夾）。想請 Claude 依願望設計新造型，就在對話裡說「看許願池」；許願商品做好會立刻上架、全班跳更新通知，Claude 也會幫你標成「實現了」。</p>
         <div id="wishList"></div>
         <div id="wishDone"></div>
       </div>
@@ -504,7 +504,7 @@ ol.hard{padding-left:20px;margin:0} ol.hard li{margin-bottom:8px;white-space:nor
 
         <h3>五、加點</h3>
         <ul>
-          <li>學生每天第一次在<b>主力島</b>過關得 1 個印章（預設國語、數學，含這兩科的素養島和單課練習）；每答對 1 題得 1 枚金幣，主力科目的題目 1.5 枚、主力科目的素養題 2 枚。每日任務「國數雙修」：主力科目各過關 1 回合，多拿 5 金幣。主力科目、「印章只算主力島」都在「系統設定」切換，例如段考前改成自然、社會。<b>📚 考試範圍為主</b>：「考試設定」的範圍外題目，金幣乘上系統設定的倍率（預設 0.5，填 1 不打折），印章和每日任務照算；段考衝刺島考前兩週金幣×1.5。沒設定考試或考試日期過了就不打折。</li>
+          <li>學生每天第一次在<b>主力島</b>過關得 1 個印章（預設國語、數學，含這兩科的素養島和單課練習）；每答對 1 題得 1 枚金幣，主力科目的題目 1.5 枚、主力科目的素養題 2 枚。每日任務「國數雙修」：主力科目各過關 1 回合，多拿 5 金幣。主力科目、「印章只算主力島」都在「系統設定」切換，例如段考前改成自然、社會。<b>📚 考試範圍為主</b>：「考試設定」的範圍外題目，金幣乘上系統設定的倍率（預設 0.5，填 1 不打折），印章和每日任務照算；有設定考試時，段考衝刺島金幣×1.5，在那裡過關也能蓋印章，每日任務也會多一項「段考衝刺島」（地圖上會閃閃發亮提醒學生）。沒設定考試或考試日期過了就不打折。</li>
           <li>預設換算：1 個印章 = 1 點、累積金幣每 20 枚 = 1 點（不足的留到下次）、精熟單元預設不換點。三個比例都在「系統設定」調整，填 0 代表不換。</li>
           <li>金幣有兩個數字：<b>金幣餘額</b>（學生在衣櫃花）和<b>累積金幣</b>（只增不減）。加點只看累積金幣，學生買東西不會被少算。</li>
           <li>「學生與加點」勾選學生 → 換成點數 → 「複製清單」貼到你的集點系統。每次換點都會留下紀錄，可以匯出。</li>
@@ -1282,7 +1282,7 @@ document.addEventListener('click', e => {
 const FLAG_PAL = ['#ffffff', '#2e2a40', '#e84a5f', '#ff8fa3', '#ffb37a', '#ffd66b', '#9be0b8', '#3fae7a', '#7fc6ff', '#4f7fb8', '#b79cf0', '#7a5c50', '#c9c6d6', '#ff6b00', '#00a6a6', '#8e44ad'];
 const flagView = g => `<div style="display:grid;grid-template-columns:repeat(8,16px);gap:1px;background:#8a5a3c;padding:2px;width:max-content;border-radius:4px">${g.split('').map(v => `<i style="display:block;width:16px;height:16px;background:${FLAG_PAL[parseInt(v, 16)]}"></i>`).join('')}</div>`;
 const flagMini = g => `<span style="display:inline-grid;grid-template-columns:repeat(8,5px);gap:0;border:1px solid #8a5a3c">${g.split('').map(v => `<i style="display:block;width:5px;height:5px;background:${FLAG_PAL[parseInt(v, 16)]}"></i>`).join('')}</span>`;
-const WISH_ST = { pending: '待審核', public: '已公開', done: '實現了', declined: '沒有採用' };
+const WISH_ST = { pending: '待審核', public: '已公開', done: '實現了', declined: '沒有採用', expired: '時間到' };
 async function loadWishes(){
   try{
     const [flags, wishes] = await Promise.all([api('tFlags', PW, CUR.code), api('tWishes', PW, CUR.code)]);
@@ -1295,12 +1295,13 @@ async function loadWishes(){
       ${f.status === 'pending' ? `<div class="row" style="margin-top:6px"><input data-fnote placeholder="原因或鼓勵的話（可以不寫）" style="flex:1"><button class="btn2 sm" data-fok>通過（扣 50 金幣）</button><button class="btn2 sm" data-fno>不通過</button></div>`
         : `<div class="small"><span class="pill p-mute">${f.status === 'approved' ? '已通過' : '沒通過'}</span> ${esc(f.note || '')}</div>`}</div>`, '<p class="muted">' + (fDone.length ? '沒有待審核的旗子。' : '還沒有學生送旗子。') + '</p>');
     $('flagDone').innerHTML = fDone.length ? `<details><summary class="small">已處理（${fDone.length} 面）</summary><ul class="small" style="margin:6px 0;padding-left:0;list-style:none">${fDone.map(f => `<li style="display:flex;gap:8px;align-items:center;margin:4px 0">${flagMini(f.grid)}<span>${esc(f.ts.slice(5, 10).replace('-', '/'))}　${f.seat} 號 ${esc(f.nick || '')}　<b>${f.status === 'approved' ? '✅ 通過' : '❌ 沒通過'}</b>${f.note ? '　' + esc(f.note) : ''}</span></li>`).join('')}</ul></details>` : '';
-    const open = wishes.filter(w => !['done', 'declined'].includes(w.status)), closed = wishes.filter(w => ['done', 'declined'].includes(w.status));
-    showPaged('wish', 'wishList', open, w => `<div class="rep" data-wish="${w.id}"><div class="small muted">${esc(w.ts)}　${w.seat} 號 ${esc(w.nick || '')}　⭐ ${w.votes}　<span class="pill p-mute">${WISH_ST[w.status] || w.status}</span></div>
+    const CLOSED = ['done', 'declined', 'expired'];
+    const open = wishes.filter(w => !CLOSED.includes(w.status)), closed = wishes.filter(w => CLOSED.includes(w.status));
+    showPaged('wish', 'wishList', open, w => `<div class="rep" data-wish="${w.id}"><div class="small muted">${esc(w.ts)}　${w.seat} 號 ${esc(w.nick || '')}　⭐ ${w.votes}　<span class="pill p-mute">${WISH_ST[w.status] || w.status}</span>${w.left != null ? '　⌛ 還剩 ' + w.left + ' 天' : ''}${w.fee ? '　許願金 ' + w.fee : ''}</div>
       <div><b>${esc(w.text)}</b></div>${w.image ? `<a href="${w.image}" target="_blank" rel="noopener"><img src="${w.image}" alt="學生畫的圖" loading="lazy" style="max-width:200px;border-radius:10px;margin:6px 0"></a>` : ''}
       <div class="row" style="margin-top:6px"><input data-wnote placeholder="給許願同學的話（沒採用時建議寫原因）" style="flex:1" value="${esc(w.note || '')}">${w.status !== 'public' ? '<button class="btn2 sm" data-wset="public">公開集氣</button>' : ''}<button class="btn2 sm" data-wset="done">實現了</button><button class="btn2 sm" data-wset="declined">不採用</button></div></div>`, '<p class="muted">' + (closed.length ? '沒有待處理的願望。' : '還沒有學生許願。') + '</p>');
     // 實現了／不採用：結案，收成一行一個的小列表，不能再改
-    $('wishDone').innerHTML = closed.length ? `<details><summary class="small">已結案（${closed.length} 個）</summary><ul class="small" style="margin:6px 0;padding-left:18px">${closed.map(w => `<li>${esc(w.ts.slice(5, 10))}　${w.seat} 號　${esc(w.text)}${w.image ? '（有畫圖）' : ''}　⭐ ${w.votes}　<b>${w.status === 'done' ? '🎉 實現了' : '💭 沒有採用'}</b>${w.note ? '：' + esc(w.note) : ''}</li>`).join('')}</ul></details>` : '';
+    $('wishDone').innerHTML = closed.length ? `<details><summary class="small">已結案（${closed.length} 個）</summary><ul class="small" style="margin:6px 0;padding-left:18px">${closed.map(w => `<li>${esc(w.ts.slice(5, 10))}　${w.seat} 號　${esc(w.text)}${w.image ? '（有畫圖）' : ''}　⭐ ${w.votes}　<b>${w.status === 'done' ? '🎉 實現了' + (w.item ? '（' + esc(w.item) + (w.paid ? '，已自動買給他' : '，等他存夠金幣') + '）' : '') : w.status === 'expired' ? '⌛ 集氣時間到' : '💭 沒有採用'}</b>${w.note ? '：' + esc(w.note) : ''}</li>`).join('')}</ul></details>` : '';
   }catch(e){ toast(e.message); }
 }
 $('flagList').addEventListener('click', async e => {

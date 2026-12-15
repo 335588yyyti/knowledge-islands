@@ -283,6 +283,10 @@ const DROPS = {
 };
 const DROP_OF = {};
 Object.keys(DROPS).forEach(d => DROPS[d].items.forEach(id => { DROP_OF[id] = d; }));
+/* 預告下架：商品 id → 下架日（那天早上 8 點起買不到，已經買的照樣能穿）。衣櫃會標「⏳ 即將下架」，之後有機會再復刻（把這裡的那一行刪掉就重新上架）。
+ * 要挑哪些下架，先用 xItemStats 看全班擁有人數 */
+const RETIRE = {};
+Object.entries(RETIRE).forEach(([id, d]) => { if (SHOP[id]) Object.assign(SHOP[id], { until: d, retire: true }); });
 const KEEP4 = new Set(['eye_brown', 'cheek_rose']);
 const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 function regularPrice(id) {
@@ -385,8 +389,8 @@ async function checkNeed(ctx, cls, s, item, label) {
  * 算「在主力島過關」的島：主力科目的科目島、該科的單課練習、該科的素養島（素養:國語 這種）。 */
 const FOCUS_RATE = 1.5, FOCUS_LIT_RATE = 2, FOCUS_BONUS = 5;
 /* 考試範圍為主：老師設定考試（名稱、日期、範圍）時，範圍外的題目金幣乘上 outside_rate（預設 0.5，老師可以改）；
- * 印章、每日任務、精熟照算。段考衝刺島在考前 EXAM_BOOST_DAYS 天內，題目至少有主力島的金幣加成。 */
-const OUTSIDE_RATE = 0.5, EXAM_BOOST_DAYS = 14;  // 主力科目的素養題（有情境的題組）2 倍
+ * 印章、每日任務、精熟照算。有設定考試時，段考衝刺島的題目至少有主力島的金幣加成，也算主力島（印章、每日任務）。 */
+const OUTSIDE_RATE = 0.5;  // 主力科目的素養題（有情境的題組）2 倍
 async function focusConf(ctx) {
   const set = await ctx.settings();
   const subj = jsonp(set.focus_subjects, null);
@@ -783,7 +787,7 @@ async function state(ctx, cls, s) {
   let ex = exam(cls);
   if (ex) {
     const ep = await poolFor(ctx, ex.units);
-    ex = { name: ex.name, date: ex.date, days: ex.days, units: ex.units, boost: ex.days <= EXAM_BOOST_DAYS, total: ep.length, mastered: ep.filter(q => hist[q.id] && hist[q.id].last).length };
+    ex = { name: ex.name, date: ex.date, days: ex.days, units: ex.units, boost: true, total: ep.length, mastered: ep.filter(q => hist[q.id] && hist[q.id].last).length };
   }
   const set = await ctx.settings();
   const sortOf = {}; (await unitCatalog(ctx)).forEach(u => sortOf[u.key] = u.sort);
@@ -811,7 +815,7 @@ async function state(ctx, cls, s) {
     coins: s.coins, earned: s.earned, stars: s.stars, stamps: s.stamps,
     streak: liveStreak(s), todayDone: s.last_day === today(), starToday: s.star_day === today() ? s.star_today : 0, starMax: STAR_DAILY_MAX, newsSeen: s.news_seen || '',
     islands, literacy, wrong, exam: ex, perRound: num(set.per_round) || 10, passRatio: num(set.pass_ratio) || 0.7,
-    owned: owned(s), outfit: outfit(s), shop: shopView(ctx, owned(s), !!s.is_test, custom), sets: setsView(ctx, !!s.is_test), shopInfo: shopInfo(ctx), isTest: !!s.is_test, focus: Object.assign(await focusConf(ctx), { done: focusToday(s), bonus: FOCUS_BONUS, rate: FOCUS_RATE, litRate: FOCUS_LIT_RATE, days: s.focus_days || 0 }), customColor: s.custom_color || '', saves: { slots: s.save_slots || 0, list: jsonp(s.saved, []), prices: SAVE_PRICES },  saleLeft: (q => q.active ? q.left : null)(saleQuota(ctx, s)), saleLimit: SALE_LIMIT, gift: giftView(ctx, s)
+    owned: owned(s), outfit: outfit(s), shop: shopView(ctx, owned(s), !!s.is_test, custom), sets: setsView(ctx, !!s.is_test), shopInfo: shopInfo(ctx), isTest: !!s.is_test, focus: Object.assign(await focusConf(ctx), { done: focusToday(s), bonus: FOCUS_BONUS, rate: FOCUS_RATE, litRate: FOCUS_LIT_RATE, examTask: !!ex, days: s.focus_days || 0 }), customColor: s.custom_color || '', saves: { slots: s.save_slots || 0, list: jsonp(s.saved, []), prices: SAVE_PRICES },  saleLeft: (q => q.active ? q.left : null)(saleQuota(ctx, s)), saleLimit: SALE_LIMIT, gift: giftView(ctx, s)
   };
 }
 
@@ -858,16 +862,19 @@ const API = {};
 /* ---------- 學生 ---------- */
 
 API.studentLogin = async (ctx, cred) => {
-  const { cls, s } = await auth(ctx, cred, true);
+  const a = await auth(ctx, cred, true), cls = a.cls;
+  // 實現了但金幣還不夠的願望：存夠了就自動買（買了就重新讀學生資料）
+  const s = (await settleWishes(ctx, cls, a.s)) ? await ctx.first('SELECT * FROM students WHERE class_code = ? AND seat = ?', cls.code, a.s.seat) : a.s;
   const st = await state(ctx, cls, s);
   // 登入時才讀：老師的新回覆、旗子
   [st.askNews, st.flag] = await Promise.all([askNews(ctx, cls, s), flagState(ctx, cls, s)]);
   const [corr, wish, coinAdj] = await Promise.all([
     ctx.all('SELECT * FROM corrections WHERE day <= ? AND id > ? ORDER BY id LIMIT 30', shopDay(ctx), s.corr_seen || 0),
-    ctx.all('SELECT id, text, status, note FROM wishes WHERE class_code = ? AND seat = ? AND seen = 0 ORDER BY id LIMIT 10', cls.code, s.seat),
+    ctx.all('SELECT id, text, status, note, item, paid, fee FROM wishes WHERE class_code = ? AND seat = ? AND seen = 0 ORDER BY id LIMIT 10', cls.code, s.seat),
     ctx.all('SELECT amount, reason FROM coin_log WHERE class_code = ? AND seat = ? AND seen = 0 ORDER BY id LIMIT 10', cls.code, s.seat)
   ]);
-  st.askNews.corr = corr.map(corrOut); st.askNews.wish = wish; st.askNews.coin = coinAdj;
+  st.askNews.corr = corr.map(corrOut);
+  st.askNews.wish = wish.map(w => ({ id: w.id, text: w.text, status: w.status, note: w.note, item: SHOP[w.item] ? SHOP[w.item].name : '', paid: !!w.paid, owe: SHOP[w.item] ? Math.max(0, SHOP[w.item].price - (w.fee || 0)) : 0 })); st.askNews.coin = coinAdj;
   const nb = await awardBadges(ctx, cls, s, st, {});
   if (nb.length) st.badges = st.badges.concat(nb.map(b => b.id));
   return st;
@@ -1045,7 +1052,7 @@ API.submitRound = async (ctx, cred, island, responses, meta) => {
   const gotOk = {};
   const passageOk = {};   // 每一段情境：答了幾題、對了幾題（題組全對用）
   const fc = await focusConf(ctx), exNow = exam(cls), exUnits = new Set(exNow ? exNow.units : []);
-  const boost = island === '段考' && exNow && exNow.days <= EXAM_BOOST_DAYS;
+  const boost = island === '段考' && !!exNow;  // 有設定考試時，段考衝刺島一律有主力島的金幣加成
   let outside = 0, retryOk = 0;
   let correct = 0, coinW = 0, rescued = 0, passageRight = 0, reviewDone = false, longmem = 0;
   list.forEach(r => {
@@ -1085,7 +1092,10 @@ API.submitRound = async (ctx, cred, island, responses, meta) => {
   if (!total) fail('沒有收到作答。');
   const passed = correct / total >= (num(set.pass_ratio) || 0.7);
   let gotStamp = false;
-  const fIsland = focusOf(island, fc.subjects);
+  // 有設定考試時，段考衝刺島也算主力島：可以蓋印章，也是每日任務的一項
+  const examTask = !!exNow && fc.subjects.length > 0;
+  const fIsland = focusOf(island, fc.subjects) || (examTask && island === '段考' ? '段考' : '');
+  const tasks = fc.subjects.concat(examTask ? ['段考'] : []);
   const stampNeedFocus = passed && s.last_day !== day && fc.stamp && !fIsland;  // 過關了，但不是主力島，不蓋章
   if (passed && s.last_day !== day && !stampNeedFocus) {
     gotStamp = true;
@@ -1097,7 +1107,7 @@ API.submitRound = async (ctx, cred, island, responses, meta) => {
   // 每日任務：主力科目各過關 1 回合
   let fDone = focusToday(s), focusBonus = 0;
   if (passed && fIsland && !fDone.includes(fIsland)) fDone = fDone.concat(fIsland);
-  if (fc.subjects.length && fc.subjects.every(x => fDone.includes(x)) && !fDone.includes('★')) { fDone = fDone.concat('★'); focusBonus = FOCUS_BONUS; s.focus_days = (s.focus_days || 0) + 1; }
+  if (fc.subjects.length && tasks.every(x => fDone.includes(x)) && !fDone.includes('★')) { fDone = fDone.concat('★'); focusBonus = FOCUS_BONUS; s.focus_days = (s.focus_days || 0) + 1; }
   s.focus_day = day; s.focus_done = JSON.stringify(fDone);
   const coins = Math.round(coinW) + focusBonus;
   s.coins += coins; s.earned += coins;
@@ -1155,54 +1165,92 @@ API.submitRound = async (ctx, cred, island, responses, meta) => {
     lighthouse: island === '綜合' && total >= 5 && correct === total
   });
   st.badges = st.badges.concat(nb.map(b => b.id));
-  return { correct, total, passed, coins, retryOk, focusBonus, focusCoins: Math.round(coinW) - correct, outside, outsideRate: fc.outside, examBoost: !!boost, stampNeedFocus, focusSubjects: fc.subjects, star: gotStar, starFull: passed && !gotStar, starMax: STAR_DAILY_MAX, stamp: gotStamp, missed: [...missed].slice(0, 4), mastered: newly.map(u => u.subject + '・' + u.unit),
+  return { correct, total, passed, coins, retryOk, focusBonus, focusCoins: Math.round(coinW) - correct, outside, outsideRate: fc.outside, examBoost: !!boost, stampNeedFocus, focusSubjects: tasks.map(x => x === '段考' ? '段考衝刺島' : x), star: gotStar, starFull: passed && !gotStar, starMax: STAR_DAILY_MAX, stamp: gotStamp, missed: [...missed].slice(0, 4), mastered: newly.map(u => u.subject + '・' + u.unit),
     badges: nb.map(b => ({ id: b.id, icon: b.icon, name: b.name, desc: b.desc })), state: st };
 };
 
-/* ---------- 🎁 聖誕禮包：大中小三種，打開隨機拿到金幣、星星或一件還沒有的商品；每人每週只能買一包，賣到 12/31 ----------
- * 機率加起來是 1；商品只從「已上架、沒有限制（星星、徽章、指定徽章）、價格在上限以內、還沒有」的裡面抽，抽不到就改給金幣 */
+/* ---------- 🎁 聖誕禮包：大中小三種，每種每人每週可以買一包，賣到 12/31 ----------
+ * 打開隨機拿到幾樣還沒有的商品，原價合計在禮包價格到 1.3 倍之間；差一點湊不到時補 10 或 20 金幣（不算進「累積賺到」）。
+ * 一樣價格的商品，優先送全班擁有人數最少的。要星星、徽章才能買的商品、神秘角色、旗子不會抽到。 */
 const GIFT_UNTIL = '2027-01-01';
 const GIFTS = {
-  small: { name: '小禮包', price: 30, coins: [10, 50], stars: [1, 1], itemMax: 60, p: { coins: 0.6, stars: 0.2, item: 0.2 } },
-  mid: { name: '中禮包', price: 60, coins: [30, 100], stars: [2, 2], itemMax: 100, p: { coins: 0.5, stars: 0.2, item: 0.3 } },
-  big: { name: '大禮包', price: 120, coins: [60, 200], stars: [3, 4], itemMax: 150, p: { coins: 0.45, stars: 0.2, item: 0.35 } }
+  small: { name: '小禮包', price: 80, counts: [2, 1], desc: '隨機 2 樣商品，或 1 樣商品＋金幣' },
+  mid: { name: '中禮包', price: 200, counts: [2, 3], desc: '隨機 2～3 樣商品' },
+  big: { name: '大禮包', price: 450, counts: [5], desc: '隨機 5 樣商品' }
 };
+const GIFT_MAX = 1.3, GIFT_FILL = 20;
 const weekOf = day => addDays(day, -((new Date(day + 'T00:00:00Z').getUTCDay() + 6) % 7));  // 那週的週一
 const rand01 = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
 const randIn = (a, b) => a + Math.floor(rand01() * (b - a + 1));
 const giftOpen = ctx => shopDay(ctx) < GIFT_UNTIL;
+const giftWeeks = s => { const g = jsonp(s.gift_week, {}); return g && typeof g === 'object' && !Array.isArray(g) ? g : {}; };
+/** 禮包可以抽到的商品（還沒有、已上架、沒有解鎖條件），附上現在的價格 */
+function giftPool(ctx, have) {
+  const day = shopDay(ctx);
+  return Object.keys(SHOP).filter(x => { const it = SHOP[x]; return it.price > 0 && !have.includes(x) && !it.stars && !it.badges && !it.need && !it.needAll && !it.hidden && !it.mine && onShelf(ctx, x, day) && !priceInfo(ctx, x, day).soon; })
+    .map(id => ({ id, price: priceInfo(ctx, id, day).price }));
+}
+/** 抽一包：隨機挑 n 樣，合計在 [價格, 價格×1.3]；差 20 以內補金幣。own：全班擁有人數（一樣價格時優先送沒人買的）。抽不到回傳 null */
+function pickGift(g, pool, own) {
+  const lo = g.price, hi = Math.floor(g.price * GIFT_MAX);
+  // 先決定裝幾樣（每種機會一樣），那種湊不出來才換另一種
+  const ns = g.counts.slice().sort(() => rand01() - 0.5);
+  for (const n of ns) { const r = pickGiftN(n, lo, hi, pool, own); if (r) return r; }
+  return null;
+}
+function pickGiftN(n, lo, hi, pool, own) {
+  const ok = [];
+  for (let t = 0; t < 300 && ok.length < 12; t++) {
+    if (pool.length < n) break;
+    const idx = new Set(); while (idx.size < n) idx.add(randIn(0, pool.length - 1));
+    const sum = [...idx].reduce((a, i) => a + pool[i].price, 0);
+    // 只有 1 樣時一定附金幣（1 樣商品＋金幣）
+    const coins = Math.max(n === 1 ? 10 : 0, sum < lo ? Math.ceil((lo - sum) / 10) * 10 : 0);
+    if (sum + coins > hi || coins > GIFT_FILL || sum + coins < lo) continue;
+    ok.push({ idx: [...idx], coins });
+  }
+  if (!ok.length) return null;
+  const pick = ok[randIn(0, ok.length - 1)];
+  // 換成同價格裡擁有人數最少的（人數一樣就隨機）
+  const used = new Set();
+  const items = pick.idx.map(i => {
+    const p = pool[i].price;
+    const same = pool.filter(x => x.price === p && !used.has(x.id)).map(x => ({ id: x.id, n: own ? own[x.id] || 0 : 0, r: rand01() }))
+      .sort((a, b) => a.n - b.n || a.r - b.r);
+    used.add(same[0].id); return same[0].id;
+  });
+  return { items, coins: pick.coins };
+}
 function giftView(ctx, s) {
-  const open = giftOpen(ctx);
-  return { open, until: GIFT_UNTIL, boughtThisWeek: open && (s.gift_week || '') === weekOf(shopDay(ctx)),
-    list: Object.entries(GIFTS).map(([id, g]) => ({ id, name: g.name, price: g.price, coins: g.coins, stars: g.stars, itemMax: g.itemMax, p: g.p })) };
+  const open = giftOpen(ctx), wk = weekOf(shopDay(ctx)), weeks = giftWeeks(s), pool = open ? giftPool(ctx, owned(s)) : [];
+  return { open, until: GIFT_UNTIL,
+    list: Object.entries(GIFTS).map(([id, g]) => ({ id, name: g.name, price: g.price, desc: g.desc, lo: g.price, hi: Math.floor(g.price * GIFT_MAX),
+      bought: weeks[id] === wk, enough: !!(open && pickGift(g, pool, null)) })) };
 }
 API.buyGift = async (ctx, cred, id) => {
   const { cls, s } = await auth(ctx, cred, false);
   const g = GIFTS[id];
   if (!g) fail('沒有這種禮包。');
-  const day = shopDay(ctx), wk = weekOf(day);
+  const wk = weekOf(shopDay(ctx)), weeks = giftWeeks(s);
   if (!giftOpen(ctx)) fail('聖誕禮包已經賣完囉！');
-  if ((s.gift_week || '') === wk) fail('這週已經買過禮包了，下週一再來！');
+  if (weeks[id] === wk) fail('這週已經買過' + g.name + '了，下週一再來！');
   if (s.coins < g.price) fail('金幣還不夠，再去島上挑戰吧！');
   const have = owned(s);
-  const pool = Object.keys(SHOP).filter(x => { const it = SHOP[x]; return it.price > 0 && !have.includes(x) && !it.stars && !it.badges && !it.need && !it.needAll && !it.hidden && !it.mine && !it.fixed && !it.until && onShelf(ctx, x, day) && !priceInfo(ctx, x, day).soon && priceInfo(ctx, x, day).price <= g.itemMax; });
-  const r = rand01();
-  let kind = r < g.p.coins ? 'coins' : r < g.p.coins + g.p.stars ? 'stars' : 'item';
-  if (kind === 'item' && !pool.length) kind = 'coins';
-  let amount = 0, item = '';
-  if (kind === 'coins') amount = randIn(g.coins[0], g.coins[1]);
-  if (kind === 'stars') amount = randIn(g.stars[0], g.stars[1]);
-  if (kind === 'item') { item = pool[randIn(0, pool.length - 1)]; have.push(item); }
-  const res = await ctx.run('UPDATE students SET coins = coins - ? + ?, stars = stars + ?, owned = ?, gift_week = ? WHERE class_code = ? AND seat = ? AND coins >= ? AND gift_week != ?',
-    g.price, kind === 'coins' ? amount : 0, kind === 'stars' ? amount : 0, JSON.stringify(have), wk, cls.code, s.seat, g.price, wk);
-  if (!res.meta.changes) fail('這週已經買過禮包，或金幣不夠喔！');
+  const own = {};
+  (await ctx.all('SELECT owned FROM students WHERE class_code = ? AND is_test = 0', cls.code)).forEach(r => jsonp(r.owned, []).forEach(x => { own[x] = (own[x] || 0) + 1; }));
+  const prize = pickGift(g, giftPool(ctx, have), own);
+  if (!prize) fail('你還沒有的商品不夠裝一包' + g.name + '了，換一種禮包看看！');
+  const newHave = have.concat(prize.items), newWeeks = JSON.stringify(Object.assign({}, weeks, { [id]: wk }));
+  const res = await ctx.run('UPDATE students SET coins = coins - ? + ?, owned = ?, gift_week = ? WHERE class_code = ? AND seat = ? AND coins >= ? AND gift_week = ?',
+    g.price, prize.coins, JSON.stringify(newHave), newWeeks, cls.code, s.seat, g.price, s.gift_week || '');
+  if (!res.meta.changes) fail('這週已經買過這種禮包，或金幣不夠喔！');
   const ts = stampNow();
   // 購買紀錄：禮包本身記原價；抽到的商品記 0 元（老師退貨時不會多退）
   await ctx.batch([ctx.stmt('INSERT INTO buy_log (ts, class_code, seat, item, price) VALUES (?,?,?,?,?)', ts, cls.code, s.seat, 'gift_' + id, g.price)]
-    .concat(item ? [ctx.stmt('INSERT INTO buy_log (ts, class_code, seat, item, price) VALUES (?,?,?,?,?)', ts, cls.code, s.seat, item, 0)] : []));
-  s.coins = s.coins - g.price + (kind === 'coins' ? amount : 0); s.stars += kind === 'stars' ? amount : 0; s.owned = JSON.stringify(have); s.gift_week = wk;
+    .concat(prize.items.map(x => ctx.stmt('INSERT INTO buy_log (ts, class_code, seat, item, price) VALUES (?,?,?,?,?)', ts, cls.code, s.seat, x, 0))));
+  s.coins = s.coins - g.price + prize.coins; s.owned = JSON.stringify(newHave); s.gift_week = newWeeks;
   const st = await shopState(ctx, cls, s);
-  return Object.assign(st, { prize: { kind, amount, item, name: item ? SHOP[item].name : '' } });
+  return Object.assign(st, { prize: { items: prize.items.map(x => ({ id: x, name: (SHOP[x].wish ? WISH_TAG : '') + SHOP[x].name, price: priceInfo(ctx, x, shopDay(ctx)).price })), coins: prize.coins } });
 };
 
 API.buyItem = async (ctx, cred, id) => {
@@ -1412,13 +1460,44 @@ async function reviewFlag(ctx, id, ok, note) {
  * 學生每週可以許 1 個願望：寫字，或畫圖＋說明。老師審核後公開給全班（匿名）集氣，
  * 也可以標「實現了」或「沒有採用」。Claude 可以用匯入鑰匙讀願望清單（xWishes）幫忙設計。 */
 const monday = () => { const d = new Date(today() + 'T00:00:00Z'); return new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10); };
-const wishOut = (w, mine) => ({ id: w.id, ts: w.ts, week: mine ? w.week : '', text: w.text, image: w.image ? '/img/' + w.image : '', status: w.status, note: mine ? w.note : '', votes: w.votes });
+/* 新規則：許願要先付許願金 WISH_FEE；公開後 WISH_DAYS 天還沒實現就算失敗（許願金不退）；
+ * 實現時許願金扣抵，差額自動扣、商品直接放進衣櫃（金幣不夠就等存夠了再自動買）；集氣一人一週一次，不能幫自己集氣 */
+const WISH_FEE = 20, WISH_DAYS = 14;
+const wishLeft = w => w.status === 'public' && w.public_day ? Math.max(0, WISH_DAYS - Math.round((Date.parse(today() + 'T00:00:00Z') - Date.parse(w.public_day + 'T00:00:00Z')) / 864e5)) : null;
+const wishOut = (w, mine) => Object.assign({ id: w.id, ts: w.ts, week: mine ? w.week : '', text: w.text, image: w.image ? '/img/' + w.image : '', status: w.status, note: mine ? w.note : '', votes: w.votes, left: wishLeft(w) },
+  mine ? { fee: w.fee || 0, item: w.item && SHOP[w.item] ? SHOP[w.item].name : '', owe: w.status === 'done' && !w.paid && SHOP[w.item] ? Math.max(0, SHOP[w.item].price - (w.fee || 0)) : 0 } : {});
+/** 公開超過兩週還沒實現的願望：算失敗（許願的同學下次登入會收到通知） */
+const expireWishes = ctx => ctx.run("UPDATE wishes SET status = 'expired', seen = 0 WHERE status = 'public' AND public_day != '' AND public_day <= ?", addDays(today(), -WISH_DAYS));
+/** 實現了但還沒付清的願望：金幣夠了就自動買（許願金扣抵差額） */
+async function settleWishes(ctx, cls, s) {
+  const rows = await ctx.all("SELECT * FROM wishes WHERE class_code = ? AND seat = ? AND status = 'done' AND paid = 0", cls.code, s.seat);
+  let any = false;
+  for (const w of rows) if (await payWish(ctx, w)) any = true;
+  return any;
+}
+/** 幫許願的同學買下實現的商品；已經有了就不扣錢。回傳是否付清 */
+async function payWish(ctx, w) {
+  const it = SHOP[w.item];
+  if (!it) { await ctx.run('UPDATE wishes SET paid = 1 WHERE id = ?', w.id); return true; }
+  const st = await ctx.first('SELECT coins, owned FROM students WHERE class_code = ? AND seat = ?', w.class_code, w.seat);
+  if (!st) return false;
+  const have = jsonp(st.owned, []);
+  if (have.includes(w.item)) { await ctx.run('UPDATE wishes SET paid = 1 WHERE id = ?', w.id); return true; }
+  const owe = Math.max(0, it.price - (w.fee || 0));
+  if (st.coins < owe) return false;
+  const r = await ctx.run('UPDATE students SET coins = coins - ?, owned = ? WHERE class_code = ? AND seat = ? AND coins >= ? AND owned = ?', owe, JSON.stringify(have.concat(w.item)), w.class_code, w.seat, owe, st.owned);
+  if (!r.meta.changes) return false;
+  await ctx.batch([ctx.stmt('UPDATE wishes SET paid = 1 WHERE id = ?', w.id),
+    ctx.stmt('INSERT INTO buy_log (ts, class_code, seat, item, price) VALUES (?,?,?,?,?)', stampNow(), w.class_code, w.seat, w.item, owe + (w.fee || 0))]);
+  return true;
+}
 API.makeWish = async (ctx, cred, text, dataUrl) => {
   const { cls, s } = await auth(ctx, cred, false);
   text = str(text, 50);
   if (text.length < 2) fail('寫一下你想要什麼造型吧！');
   const wk = monday();
   if (await ctx.first('SELECT id FROM wishes WHERE class_code = ? AND seat = ? AND week = ?', cls.code, s.seat, wk)) fail('這週已經許過願了，下週一再來！');
+  if (s.coins < WISH_FEE) fail('許願要先付 ' + WISH_FEE + ' 金幣許願金，再去島上賺一點吧！');
   let img = '';
   if (dataUrl) {
     const m = /^data:(image\/(?:png|jpeg));base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl));
@@ -1426,36 +1505,45 @@ API.makeWish = async (ctx, cred, text, dataUrl) => {
     img = 'W' + Date.now().toString(36).toUpperCase() + [...crypto.getRandomValues(new Uint8Array(8))].map(b => (b % 36).toString(36)).join('').toUpperCase();
     await ctx.run('INSERT INTO images (id, mime, data, created) VALUES (?,?,?,?)', img, m[1], m[2], today());
   }
-  await ctx.run('INSERT INTO wishes (ts, week, class_code, seat, text, image) VALUES (?,?,?,?,?,?)', stampNow(), wk, cls.code, s.seat, text, img);
-  return true;
+  const r = await ctx.run('UPDATE students SET coins = coins - ? WHERE class_code = ? AND seat = ? AND coins >= ?', WISH_FEE, cls.code, s.seat, WISH_FEE);
+  if (!r.meta.changes) fail('許願要先付 ' + WISH_FEE + ' 金幣許願金，再去島上賺一點吧！');
+  await ctx.run('INSERT INTO wishes (ts, week, class_code, seat, text, image, fee) VALUES (?,?,?,?,?,?,?)', stampNow(), wk, cls.code, s.seat, text, img, WISH_FEE);
+  return { coins: s.coins - WISH_FEE };
 };
 API.wishes = async (ctx, cred) => {
   const { cls, s } = await auth(ctx, cred, false);
+  await expireWishes(ctx);
   const [mine, pub, voted] = await Promise.all([
     ctx.all('SELECT * FROM wishes WHERE class_code = ? AND seat = ? ORDER BY id DESC LIMIT 10', cls.code, s.seat),
     ctx.all("SELECT * FROM wishes WHERE class_code = ? AND status IN ('public', 'done') ORDER BY status = 'done', votes DESC, id DESC LIMIT 40", cls.code),
-    ctx.all('SELECT wish_id FROM wish_votes WHERE class_code = ? AND seat = ?', cls.code, s.seat)
+    ctx.all('SELECT wish_id, week FROM wish_votes WHERE class_code = ? AND seat = ?', cls.code, s.seat)
   ]);
-  const v = new Set(voted.map(r => r.wish_id));
-  return { mine: mine.map(w => wishOut(w, true)), pub: pub.map(w => Object.assign(wishOut(w), { voted: v.has(w.id), own: w.seat === s.seat })), canWish: !mine.some(w => w.week === monday()) };
+  const v = new Set(voted.map(r => r.wish_id)), wk = monday(), thisWeek = voted.find(r => r.week === wk);
+  return { mine: mine.map(w => wishOut(w, true)), pub: pub.map(w => Object.assign(wishOut(w), { voted: v.has(w.id), votedNow: !!thisWeek && thisWeek.wish_id === w.id, own: w.seat === s.seat })),
+    canWish: !mine.some(w => w.week === wk), votedWeek: !!thisWeek, fee: WISH_FEE, days: WISH_DAYS, coins: s.coins };
 };
 API.voteWish = async (ctx, cred, id) => {
   const { cls, s } = await auth(ctx, cred, false);
   id = Math.floor(num(id));
-  const w = await ctx.first("SELECT id FROM wishes WHERE id = ? AND class_code = ? AND status = 'public'", id, cls.code);
+  const w = await ctx.first("SELECT id, seat FROM wishes WHERE id = ? AND class_code = ? AND status = 'public'", id, cls.code);
   if (!w) fail('找不到這個願望。');
-  const had = await ctx.first('SELECT wish_id FROM wish_votes WHERE wish_id = ? AND class_code = ? AND seat = ?', id, cls.code, s.seat);
+  if (w.seat === s.seat) fail('不能幫自己的願望集氣喔！');
+  const wk = monday();
+  const had = await ctx.first('SELECT wish_id, week FROM wish_votes WHERE wish_id = ? AND class_code = ? AND seat = ?', id, cls.code, s.seat);
+  if (had && had.week !== wk) fail('之前的集氣不能收回喔！');
+  if (!had && await ctx.first('SELECT wish_id FROM wish_votes WHERE class_code = ? AND seat = ? AND week = ?', cls.code, s.seat, wk)) fail('這週已經集氣過了，下週一再來！（想換的話，先收回這週的集氣）');
   await ctx.db.batch(had
     ? [ctx.stmt('DELETE FROM wish_votes WHERE wish_id = ? AND class_code = ? AND seat = ?', id, cls.code, s.seat), ctx.stmt('UPDATE wishes SET votes = MAX(0, votes - 1) WHERE id = ?', id)]
-    : [ctx.stmt('INSERT INTO wish_votes (wish_id, class_code, seat) VALUES (?,?,?)', id, cls.code, s.seat), ctx.stmt('UPDATE wishes SET votes = votes + 1 WHERE id = ?', id)]);
+    : [ctx.stmt('INSERT INTO wish_votes (wish_id, class_code, seat, week) VALUES (?,?,?,?)', id, cls.code, s.seat, wk), ctx.stmt('UPDATE wishes SET votes = votes + 1 WHERE id = ?', id)]);
   return !had;
 };
 API.tWishes = async (ctx, pw, code) => {
   await checkPw(ctx, pw);
   const cls = await findClass(ctx, code);
+  await expireWishes(ctx);
   const rows = await ctx.all(`SELECT w.*, st.nick FROM wishes w LEFT JOIN students st ON st.class_code = w.class_code AND st.seat = w.seat
     WHERE w.class_code = ? ORDER BY w.status = 'pending' DESC, w.votes DESC, w.id DESC LIMIT 100`, cls.code);
-  return rows.map(w => Object.assign(wishOut(w, true), { seat: w.seat, nick: w.nick || '' }));
+  return rows.map(w => Object.assign(wishOut(w, true), { seat: w.seat, nick: w.nick || '', paid: !!w.paid }));
 };
 /** 老師處理願望：public 公開集氣、done 實現了、declined 沒有採用（只有許願的同學看得到原因） */
 API.tWish = async (ctx, pw, id, status, note) => {
@@ -1463,25 +1551,45 @@ API.tWish = async (ctx, pw, id, status, note) => {
   if (!['public', 'done', 'declined'].includes(status)) fail('請選處理方式。');
   return setWish(ctx, id, status, note);
 };
-/** Claude 用：許願商品上架後，把願望標成「實現了」（許願的同學下次登入會收到通知） */
-API.xSetWish = async (ctx, id, status, note) => {
+/** Claude 用：許願商品上架後，把願望標成「實現了」，item 是做好的商品（許願金扣抵、自動買給許願的同學；下次登入會收到通知） */
+API.xSetWish = async (ctx, id, status, note, item) => {
   checkImport(ctx);
   if (!['public', 'done', 'declined'].includes(status)) fail('請選處理方式。');
-  return setWish(ctx, id, status, note);
+  if (item && !SHOP[item]) fail('沒有這個商品。');
+  return setWish(ctx, id, status, note, item);
 };
-/** 「實現了」「不採用」就結案，之後不能再改 */
-async function setWish(ctx, id, status, note) {
-  const r = await ctx.run("UPDATE wishes SET status = ?, note = ?, seen = 0 WHERE id = ? AND status NOT IN ('done', 'declined')", status, str(note, 100), Math.floor(num(id)));
-  if (!r.meta.changes) fail((await ctx.first('SELECT id FROM wishes WHERE id = ?', Math.floor(num(id)))) ? '這個願望已經結案，不能再改。' : '找不到這個願望。');
-  // 實現了：許願的同學拿到「願望成真」徽章（當下直接發，不另外檢查）
-  if (status === 'done') await ctx.run("INSERT OR IGNORE INTO badges (class_code, seat, badge, day) SELECT class_code, seat, 'wish1', ? FROM wishes WHERE id = ?", today(), Math.floor(num(id)));
+/** 「實現了」「不採用」「時間到」就結案，之後不能再改 */
+async function setWish(ctx, id, status, note, item) {
+  id = Math.floor(num(id));
+  const it = status === 'done' && item && SHOP[item] ? item : '';
+  const r = await ctx.run("UPDATE wishes SET status = ?, note = ?, seen = 0, public_day = CASE WHEN ? = 'public' AND public_day = '' THEN ? ELSE public_day END, item = ?, paid = ? WHERE id = ? AND status NOT IN ('done', 'declined', 'expired')",
+    status, str(note, 100), status, today(), it, it ? 0 : 1, id);
+  if (!r.meta.changes) fail((await ctx.first('SELECT id FROM wishes WHERE id = ?', id)) ? '這個願望已經結案，不能再改。' : '找不到這個願望。');
+  // 實現了：許願的同學拿到「願望成真」徽章（當下直接發，不另外檢查）；有指定商品就自動買（金幣不夠就等存夠）
+  if (status === 'done') {
+    await ctx.run("INSERT OR IGNORE INTO badges (class_code, seat, badge, day) SELECT class_code, seat, 'wish1', ? FROM wishes WHERE id = ?", today(), id);
+    if (it) await payWish(ctx, await ctx.first('SELECT * FROM wishes WHERE id = ?', id));
+  }
   return true;
 }
 /** Claude 用：公開和實現的願望（依集氣數），幫老師設計新造型 */
 API.xWishes = async ctx => {
   checkImport(ctx);
+  await expireWishes(ctx);
   const rows = await ctx.all("SELECT * FROM wishes WHERE status IN ('pending', 'public') ORDER BY votes DESC, id DESC LIMIT 60");
-  return rows.map(w => ({ id: w.id, class: w.class_code, text: w.text, image: w.image ? '/img/' + w.image : '', status: w.status, votes: w.votes }));
+  return rows.map(w => ({ id: w.id, class: w.class_code, text: w.text, image: w.image ? '/img/' + w.image : '', status: w.status, votes: w.votes, left: wishLeft(w) }));
+};
+
+/** Claude 用：每樣商品的擁有人數（不含測試帳號），挑要預告下架的商品 */
+API.xItemStats = async ctx => {
+  checkImport(ctx);
+  const own = {}, day = shopDay(ctx);
+  let n = 0;
+  (await ctx.all("SELECT s.owned FROM students s JOIN classes c ON c.code = s.class_code WHERE s.is_test = 0 AND COALESCE(s.pin, '') != '' AND c.status = '進行中'")).forEach(r => { n++; jsonp(r.owned, []).forEach(x => { own[x] = (own[x] || 0) + 1; }); });
+  const items = Object.keys(SHOP).filter(id => SHOP[id].price > 0).map(id => ({ id, name: SHOP[id].name, slot: SHOP[id].slot, price: priceInfo(ctx, id, day).price, owners: own[id] || 0,
+    shelf: onShelf(ctx, id, day), soon: priceInfo(ctx, id, day).soon || '', until: SHOP[id].until || '', lock: !!(SHOP[id].stars || SHOP[id].badges || SHOP[id].need || SHOP[id].needAll), wish: !!SHOP[id].wish }));
+  items.sort((a, b) => a.owners - b.owners || b.price - a.price);
+  return { students: n, items };
 };
 
 /* ---------- 老師 ---------- */
