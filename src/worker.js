@@ -244,6 +244,10 @@ const SHOP = {
   /* 「願望成真」徽章限定款 */
   pet_wishstar: { slot: 'pet', name: '許願流星', price: 150, need: 'wish1' },
   hat_wishclip: { slot: 'hat', name: '許願星星髮夾', price: 80, need: 'wish1' },
+  /* 老師頒發的徽章限定款：need 寫「名:徽章名稱」（照老師在後台取的名字找）；寫成陣列表示「其中一個就可以」
+   * 小掃把：「我很乾淨」或「乾淨整潔」都能買；肥皂泡泡精靈：只有「乾淨整潔」能買 */
+  acc_broom: { slot: 'acc', name: '小掃把', price: 60, need: ['名:我很乾淨', '名:乾淨整潔'] },
+  pet_bubble: { slot: 'pet', name: '肥皂泡泡精靈', price: 100, need: '名:乾淨整潔' },
   /* 自己畫的旗子：flag_mine 要有通過審核的旗子才能用 */
   flag_none: { slot: 'flag', name: '不插旗子', price: 0 },
   flag_mine: { slot: 'flag', name: '我的旗子', price: 0, mine: true }
@@ -315,11 +319,15 @@ function priceInfo(ctx, id, day) {
   return { price: sale ? SHOP[id].price : reg, was: sale ? reg : 0, saleEnd: sale ? end : '', soon: onShelf(ctx, id, day) ? '' : D };
 }
 /** 給學生看的衣櫃：買得到的、自己已經有的、下一週的預告 */
-function shopView(ctx, have, isTest) {
+/** need 可以是一個或好幾個徽章（好幾個時有其中一個就可以）；「名:乾淨整潔」換成老師建立的那個徽章 id（找不到就留原樣，當作還沒拿到） */
+const needList = need => [].concat(need || []).filter(Boolean);
+const resolveNeed = (need, custom) => needList(need).map(n => n.startsWith('名:') ? ((custom || []).find(c => c.name === n.slice(2)) || {}).id || n : n);
+function shopView(ctx, have, isTest, custom) {
   const day = shopDay(ctx), nx = nextDrop(ctx, day), mine = new Set(have || []), out = {};
   Object.keys(SHOP).forEach(id => {
     if (!isTest && !onShelf(ctx, id, day) && !mine.has(id) && !(nx && DROP_OF[id] === nx.day) && !(day < launchDay(ctx))) return;
     out[id] = Object.assign({}, SHOP[id], priceInfo(ctx, id, day));
+    if (SHOP[id].need) out[id].need = Array.isArray(SHOP[id].need) || SHOP[id].need.startsWith('名:') ? resolveNeed(SHOP[id].need, custom) : SHOP[id].need;
     if (SHOP[id].wish) out[id].name = WISH_TAG + SHOP[id].name;  // 衣櫃裡標出許願池實現的商品
     if (mine.has(id)) out[id].soon = '';  // 測試帳號看到的標示跟同學一樣，只是點了就能穿
     // 隱藏商品上架前：只給陰影，不給名字（測試帳號也一樣）
@@ -357,8 +365,12 @@ const badgeCount = async (ctx, cls, s) => (await ctx.first('SELECT COUNT(*) AS n
 /** 指定徽章：物品寫了 need，就要先拿到那個徽章 */
 async function checkNeed(ctx, cls, s, item, label) {
   if (!item.need) return;
-  const got = await ctx.first('SELECT 1 AS ok FROM badges WHERE class_code = ? AND seat = ? AND badge = ?', cls.code, s.seat, item.need);
-  if (!got) fail('要先拿到「' + ((BADGE_MAP[item.need] || {}).name || item.need) + '」徽章，才能買「' + label + '」。');
+  const custom = needList(item.need).some(n => n.startsWith('名:')) ? await customBadges(ctx) : [];
+  const ids = resolveNeed(item.need, custom);
+  const rows = await ctx.all('SELECT badge FROM badges WHERE class_code = ? AND seat = ?', cls.code, s.seat);
+  const got = new Set(rows.map(r => r.badge));
+  const nameOf = id => (BADGE_MAP[id] || custom.find(c => c.id === id) || {}).name || id.replace(/^名:/, '');
+  if (!ids.some(id => got.has(id))) fail('要先拿到「' + ids.map(nameOf).join('」或「') + '」徽章，才能買「' + label + '」。');
 }
 /* ---------- 主力島 ----------
  * 老師在系統設定勾選主力科目（預設國語、數學）：
@@ -794,7 +806,7 @@ async function state(ctx, cls, s) {
     coins: s.coins, earned: s.earned, stars: s.stars, stamps: s.stamps,
     streak: liveStreak(s), todayDone: s.last_day === today(), starToday: s.star_day === today() ? s.star_today : 0, starMax: STAR_DAILY_MAX, newsSeen: s.news_seen || '',
     islands, literacy, wrong, exam: ex, perRound: num(set.per_round) || 10, passRatio: num(set.pass_ratio) || 0.7,
-    owned: owned(s), outfit: outfit(s), shop: shopView(ctx, owned(s), !!s.is_test), sets: setsView(ctx, !!s.is_test), shopInfo: shopInfo(ctx), isTest: !!s.is_test, focus: Object.assign(await focusConf(ctx), { done: focusToday(s), bonus: FOCUS_BONUS, rate: FOCUS_RATE, litRate: FOCUS_LIT_RATE, days: s.focus_days || 0 }), customColor: s.custom_color || '', saves: { slots: s.save_slots || 0, list: jsonp(s.saved, []), prices: SAVE_PRICES },  saleLeft: (q => q.active ? q.left : null)(saleQuota(ctx, s)), saleLimit: SALE_LIMIT
+    owned: owned(s), outfit: outfit(s), shop: shopView(ctx, owned(s), !!s.is_test, custom), sets: setsView(ctx, !!s.is_test), shopInfo: shopInfo(ctx), isTest: !!s.is_test, focus: Object.assign(await focusConf(ctx), { done: focusToday(s), bonus: FOCUS_BONUS, rate: FOCUS_RATE, litRate: FOCUS_LIT_RATE, days: s.focus_days || 0 }), customColor: s.custom_color || '', saves: { slots: s.save_slots || 0, list: jsonp(s.saved, []), prices: SAVE_PRICES },  saleLeft: (q => q.active ? q.left : null)(saleQuota(ctx, s)), saleLimit: SALE_LIMIT
   };
 }
 
@@ -1230,7 +1242,7 @@ async function shopState(ctx, cls, s) {
     ctx.all('SELECT badge FROM badges WHERE class_code = ? AND seat = ?', cls.code, s.seat), customBadges(ctx), flagState(ctx, cls, s)]);
   const q = saleQuota(ctx, s);
   return { coins: s.coins, earned: s.earned, stars: s.stars, badges: brows.map(r => r.badge), badgeList: BADGES.concat(custom),
-    owned: owned(s), outfit: outfit(s), shop: shopView(ctx, owned(s), !!s.is_test), sets: setsView(ctx, !!s.is_test), shopInfo: shopInfo(ctx),
+    owned: owned(s), outfit: outfit(s), shop: shopView(ctx, owned(s), !!s.is_test, custom), sets: setsView(ctx, !!s.is_test), shopInfo: shopInfo(ctx),
     isTest: !!s.is_test, saleLeft: q.active ? q.left : null, saleLimit: SALE_LIMIT, flag, customColor: s.custom_color || '',
     saves: { slots: s.save_slots || 0, list: jsonp(s.saved, []), prices: SAVE_PRICES } };
 }

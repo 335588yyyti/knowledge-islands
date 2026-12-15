@@ -1154,6 +1154,26 @@ try {
     await p.click('#bShop'); await p.waitForSelector('#vShop:not(.hidden)');
     assert.match(await p.textContent('#vShop'), /髮型/);
   });
+  await step('老師頒發的徽章限定款：小掃把「我很乾淨」或「乾淨整潔」都能買；肥皂泡泡精靈只有「乾淨整潔」能買', async () => {
+    const c = { code: 'DEMO', seat: 3, pin: '3333' }, pw = 'new-pass-1';  // 前面的測試改過老師密碼
+    execSync(`npx wrangler d1 execute DB --local --persist-to ${dir} --command "UPDATE students SET coins = 5000 WHERE class_code = 'DEMO' AND seat = 3"`, { stdio: 'ignore' });
+    let st = (await call('studentLogin', c)).ok;
+    // 還沒建立徽章：一樣鎖住，說要哪個徽章
+    assert.deepEqual(st.shop.pet_bubble.need, ['名:乾淨整潔']);
+    assert.match((await call('buyItem', c, 'acc_broom')).err, /我很乾淨」或「乾淨整潔/);
+    let list = (await call('tSaveCustomBadge', pw, { name: '我很乾淨', icon: '⭐' })).ok;
+    list = (await call('tSaveCustomBadge', pw, { name: '乾淨整潔', icon: '⭐' })).ok;
+    const idOf = name => (list.list || list).find(b => b.name === name).id;
+    st = (await call('studentLogin', c)).ok;
+    assert.deepEqual(st.shop.acc_broom.need, [idOf('我很乾淨'), idOf('乾淨整潔')], '換成老師建立的徽章');
+    assert.ok((await call('tAwardBadge', pw, 'DEMO', [3], idOf('我很乾淨'), '')).ok);
+    assert.match((await call('buyItem', c, 'pet_bubble')).err, /乾淨整潔/, '只有我很乾淨買不到泡泡精靈');
+    assert.ok((await call('buyItem', c, 'acc_broom')).ok.owned.includes('acc_broom'), '我很乾淨就能買小掃把');
+    assert.ok((await call('tAwardBadge', pw, 'DEMO', [3], idOf('乾淨整潔'), '')).ok);
+    assert.ok((await call('buyItem', c, 'pet_bubble')).ok.owned.includes('pet_bubble'), '乾淨整潔就能買泡泡精靈');
+    // 還原：不要佔掉後面測試的特價限買次數
+    execSync(`npx wrangler d1 execute DB --local --persist-to ${dir} --command "UPDATE students SET sale_buys = 0 WHERE class_code = 'DEMO' AND seat = 3"`, { stdio: 'ignore' });
+  });
   await step('套裝與高級款：星星、徽章、指定徽章都夠了，整套買得到、打 8 折，關鍵物品也買得到', async () => {
     const c = { code: 'DEMO', seat: 3, pin: '3333' };
     const ids = ['perfect', 'rescue50', 'streak3', 'first', 'stamp7', 'master1', 'isle_英文1', 'concept', 'climb', 'lighthouse', 'explorer5', 'star10'];

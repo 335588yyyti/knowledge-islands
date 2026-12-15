@@ -660,6 +660,7 @@ const ACCS = {
   acc_wheel:'<g transform="translate(88 100)">' + [0, 45, 90, 135].map(a => `<path transform="rotate(${a})" d="M-16 0 L16 0" stroke="#a8701e" stroke-width="2.5" stroke-linecap="round"/><circle transform="rotate(${a})" cx="-16" cy="0" r="2.6" fill="#e6b33c"/><circle transform="rotate(${a})" cx="16" cy="0" r="2.6" fill="#e6b33c"/>`).join('') + '<circle r="11" fill="none" stroke="#e6b33c" stroke-width="3.5"/><circle r="3.5" fill="#ffd66b" stroke="#a8701e" stroke-width="1.2"/></g>',
   acc_flag:'<path d="M97 116 L102 46" stroke="#8a5a3c" stroke-width="3" stroke-linecap="round"/><circle cx="102" cy="45" r="2.5" fill="#ffd66b"/><path d="M102 48 L119 50 L118 66 L101 64 Z" fill="#fff" stroke="#c9c6d6" stroke-width="1.2" stroke-linejoin="round"/>' + [['#ff8fa3',106,53],['#7cc2ff',114,54],['#7fd8b5',110,58],['#ffd66b',105,61],['#b79cf0',114,62]].map(([c, x, y]) => `<circle cx="${x}" cy="${y}" r="2.2" fill="${c}"/>`).join(''),
   acc_trophy:'<path d="M48 82 Q42 82 42 88 Q42 94 50 95 M72 82 Q78 82 78 88 Q78 94 70 95" stroke="#e6a92a" stroke-width="3" fill="none"/><path d="M48 80 L72 80 L70 94 Q60 102 50 94 Z" fill="#ffd66b" stroke="#d99a1c" stroke-width="2" stroke-linejoin="round"/><rect x="57" y="99" width="6" height="5" fill="#e6a92a"/><rect x="51" y="104" width="18" height="5" rx="1.5" fill="#7a5c50"/><path d="M60 84 l1.6 3.3 3.6 .5 -2.6 2.5 .6 3.6 -3.2 -1.7 -3.2 1.7 .6 -3.6 -2.6 -2.5 3.6 -.5 Z" fill="#fff"/>',
+  acc_broom:'<path d="M104 58 L88 104" stroke="#b07a45" stroke-width="4" stroke-linecap="round"/><path d="M82 99 L95 103 L98 119 Q88 123 76 117 Z" fill="#f4cf6b" stroke="#c99a2e" stroke-width="1.8" stroke-linejoin="round"/><path d="M81 107 L80 116 M86 108 L85 118 M91 109 L91 119" stroke="#c99a2e" stroke-width="1.3"/><path d="M83 102 L96 106" stroke="#e05d5d" stroke-width="3" stroke-linecap="round"/>',
   acc_medal:'<path d="M50 82 L56 100 L64 100 L70 82" fill="#7cc2ff" stroke="#549fe0" stroke-width="2" stroke-linejoin="round"/><circle cx="60" cy="104" r="10" fill="#ffd66b" stroke="#e6a92a" stroke-width="2.5"/><path d="M60 98 l2 4 4.4 .6 -3.2 3.1 .8 4.3 -4 -2.1 -4 2.1 .8 -4.3 -3.2 -3.1 4.4 -.6 Z" fill="#fff"/>'
 };
 /* 角色：耳朵、尾巴等畫在身體後面（back），鬍鬚等畫在臉上（front）；c = 身體顏色 */
@@ -851,6 +852,7 @@ const PETS = {
   pet_lantern: '<path d="M132 94 Q134 83 142 80" stroke="#5a5f9e" stroke-width="2" fill="none"/><circle cx="143" cy="80" r="6" fill="#ffd66b" opacity=".4"/><circle cx="143" cy="80" r="3" fill="#ffe98a"/><path d="M143 104 L152 97 L152 113 Z" fill="#4c5aa8"/><ellipse cx="132" cy="105" rx="13" ry="11" fill="#5d6bc4"/><path d="M130 95 Q134 90 138 95" fill="#4c5aa8"/><circle cx="126" cy="101" r="3" fill="#fff"/><circle cx="125.5" cy="101" r="1.6" fill="#2e2a40"/><path d="M121 108 Q125 111 129 108" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round"/><circle cx="136" cy="108" r="1.2" fill="#9fb0ff"/><circle cx="139" cy="104" r="1" fill="#9fb0ff"/>',
   pet_plushbunny: '<ellipse cx="121" cy="104" rx="5" ry="16" transform="rotate(8 121 104)" fill="#d42a38"/><ellipse cx="143" cy="104" rx="5" ry="16" transform="rotate(-8 143 104)" fill="#d42a38"/><ellipse cx="132" cy="108" rx="11" ry="10" fill="#e8343f"/><circle cx="132" cy="92" r="10" fill="#e8343f"/>' + [[123,86],[141,86],[124,99],[140,99],[126,116],[138,116]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="#f04a55"/>`).join('') + '<circle cx="128" cy="92" r="2.6" fill="#3a3f9e"/><circle cx="136" cy="92" r="2.6" fill="#3a3f9e"/><path d="M127.4 91.2 L128.6 91.2 M128 90.6 L128 91.8 M135.4 91.2 L136.6 91.2 M136 90.6 L136 91.8" stroke="#fff" stroke-width=".8"/><path d="M131 96 L133 96 L132 97.2 Z" fill="#4a2030"/><path d="M132 112 Q128 108 128.6 105.6 Q130 104 132 106 Q134 104 135.4 105.6 Q136 108 132 112 Z" fill="#a8182a"/>',
   pet_popcorn: '<rect x="125" y="113" width="5" height="5" rx="1.5" fill="#e84a5f"/><rect x="134" y="113" width="5" height="5" rx="1.5" fill="#e84a5f"/><path d="M121 99 L143 99 L140 115 L124 115 Z" fill="#fff" stroke="#e3dfee" stroke-width="1"/><path d="M126 99 L127 115 M132 99 L132 115 M138 99 L137 115" stroke="#e84a5f" stroke-width="3"/><path d="M135 104 l.9 1.9 2 .3 -1.5 1.4 .4 2 -1.8 -1 -1.8 1 .4 -2 -1.5 -1.4 2 -.3 Z" fill="#ffd66b"/><circle cx="132" cy="91" r="8.5" fill="#ffe3cf"/>' + [[124,86,4.5],[128,82,4.5],[133,81,5],[138,83,4.5],[141,88,4],[123,91,3.5]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#ffd66b"/>`).join('') + '<ellipse cx="124" cy="81" rx="3" ry="2" fill="#fff"/><ellipse cx="140" cy="80" rx="3" ry="2" fill="#fff"/><circle cx="129" cy="92" r="1.6" fill="#3b2a2a"/><circle cx="135" cy="92" r="1.6" fill="#3b2a2a"/><circle cx="127" cy="95" r="1.4" fill="#ffb3b3"/><circle cx="137" cy="95" r="1.4" fill="#ffb3b3"/><path d="M131 95.5 Q132 96.5 133 95.5" stroke="#c4566a" stroke-width="1" fill="none"/>',
+  pet_bubble: '<circle cx="146" cy="90" r="3.5" fill="#e6f6ff" fill-opacity=".7" stroke="#8fd0f5" stroke-width="1"/><circle cx="151" cy="99" r="2.2" fill="#e6f6ff" fill-opacity=".7" stroke="#8fd0f5" stroke-width=".9"/><circle cx="132" cy="105" r="12" fill="#dff3ff" fill-opacity=".75" stroke="#7cc4ee" stroke-width="1.8"/><path d="M123 99 Q126 94 131 93" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M139 112 Q142 109 143 105" stroke="#f7b8e0" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".9"/><path d="M137 114 Q141 112 142.5 108" stroke="#c9b8f7" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".9"/><circle cx="128.5" cy="105" r="1.5" fill="#4a4566"/><circle cx="135.5" cy="105" r="1.5" fill="#4a4566"/><path d="M130 108.5 Q132 110.5 134 108.5" stroke="#4a4566" stroke-width="1.2" fill="none" stroke-linecap="round"/><ellipse cx="126" cy="108" rx="1.8" ry="1.1" fill="#ffb3c7" opacity=".8"/><ellipse cx="138" cy="108" rx="1.8" ry="1.1" fill="#ffb3c7" opacity=".8"/>',
   pet_wishstar: '<path d="M136 101 Q144 94 150 84" stroke="#ff8fa3" stroke-width="4" fill="none" stroke-linecap="round" opacity=".85"/><path d="M137 105 Q146 100 153 91" stroke="#b79cf0" stroke-width="4" fill="none" stroke-linecap="round" opacity=".85"/><path d="M136 109 Q146 107 154 99" stroke="#7fc6ff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".85"/><path transform="translate(130 106) scale(2.2)" d="M0 -6 l1.8 3.6 4 .6 -2.9 2.8 .7 4 -3.6 -1.9 -3.6 1.9 .7 -4 -2.9 -2.8 4 -.6 Z" fill="#fff4b8" stroke="#e6a92a" stroke-width=".7" stroke-linejoin="round"/><circle cx="127" cy="106" r="1.4" fill="#4a4566"/><circle cx="133" cy="106" r="1.4" fill="#4a4566"/><path d="M128.5 109 Q130 110.5 131.5 109" stroke="#4a4566" stroke-width="1.1" fill="none" stroke-linecap="round"/>',
   pet_sprite: '<path transform="translate(132 101) scale(2.1)" d="M0 -6 l1.8 3.6 4 .6 -2.9 2.8 .7 4 -3.6 -1.9 -3.6 1.9 .7 -4 -2.9 -2.8 4 -.6 Z" fill="#ffd66b" stroke="#e6a92a" stroke-width=".6" stroke-linejoin="round"/><circle cx="128.5" cy="101" r="1.4" fill="#4a4566"/><circle cx="135.5" cy="101" r="1.4" fill="#4a4566"/><path d="M130 104 Q132 106 134 104" stroke="#4a4566" stroke-width="1.2" fill="none" stroke-linecap="round"/><circle cx="117" cy="92" r="1.5" fill="#ffd66b"/><circle cx="148" cy="88" r="1.2" fill="#ffd66b"/><circle cx="146" cy="112" r="1.4" fill="#ffd66b"/>'
 };
@@ -1674,18 +1676,21 @@ $('shopWish').addEventListener('click', async e => {
   }
 });
 $('shopTabs').addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (b) shopTab(b.dataset.st); });
-const bName = id => ((state.badgeList || []).find(b => b.id === id) || {}).name || id;
+const bName = id => ((state.badgeList || []).find(b => b.id === id) || {}).name || String(id).replace(/^名:/, '');
 const bIcon = id => ((state.badgeList || []).find(b => b.id === id) || {}).icon || '🎖️';
 const hasBadge = id => (state.badges || []).includes(id);
-const locked = it => ((it.stars && state.stars < it.stars) || (it.badges && (state.badges || []).length < it.badges) || (it.need && !hasBadge(it.need)));
-const req = it => [it.stars ? '⭐' + it.stars : '', it.badges ? '🏅' + it.badges : '', it.need ? bIcon(it.need) + bName(it.need) : ''].filter(Boolean).join('＋');
+/** 指定徽章可以是一個或好幾個（好幾個時有其中一個就可以，例如「我很乾淨」或「乾淨整潔」） */
+const needs = it => [].concat(it.need || []).filter(Boolean);
+const lackNeeds = it => needs(it).some(hasBadge) ? [] : needs(it);
+const locked = it => ((it.stars && state.stars < it.stars) || (it.badges && (state.badges || []).length < it.badges) || lackNeeds(it).length > 0);
+const req = it => [it.stars ? '⭐' + it.stars : '', it.badges ? '🏅' + it.badges : ''].concat((needs(it).length ? [needs(it).map(id => bIcon(id) + bName(id)).join('或')] : [])).filter(Boolean).join('＋');
 /** 還差什麼：星星、徽章數、指定徽章 */
 const lack = it => {
   const ns = Math.max(0, (it.stars || 0) - state.stars), nb = Math.max(0, (it.badges || 0) - (state.badges || []).length);
-  return '還差 ' + [ns ? ns + ' 顆星星' : '', nb ? nb + ' 個徽章' : '', it.need && !hasBadge(it.need) ? '「' + bName(it.need) + '」徽章' : ''].filter(Boolean).join('、');
+  return '還差 ' + [ns ? ns + ' 顆星星' : '', nb ? nb + ' 個徽章' : '', lackNeeds(it).length ? '「' + lackNeeds(it).map(bName).join('」或「') + '」徽章' : ''].filter(Boolean).join('、');
 };
 /** 解鎖條件的說明文字 */
-const reqText = it => [it.stars ? '累積 ' + it.stars + ' 顆星星' : '', it.badges ? '拿到 ' + it.badges + ' 個徽章' : '', it.need ? '拿到「' + bName(it.need) + '」徽章' : ''].filter(Boolean).join('，還要');
+const reqText = it => [it.stars ? '累積 ' + it.stars + ' 顆星星' : '', it.badges ? '拿到 ' + it.badges + ' 個徽章' : '', needs(it).length ? '拿到「' + needs(it).map(bName).join('」或「') + '」徽章' : ''].filter(Boolean).join('，還要');
 const setPrice = (set, owned) => Math.round(set.items.filter(x => !owned.has(x)).reduce((a, x) => a + state.shop[x].price, 0) * 0.8);
 const setLook = set => { const o = {}; set.items.forEach(x => { o[state.shop[x].slot] = x; }); return o; };
 const WD = '日一二三四五六';
@@ -1768,7 +1773,7 @@ function renderShop(){
       : it.need && !it.stars
       ? '「' + it.name + '」是徽章限定款：' + reqText(it) + '就能用金幣買。'
       : '「' + it.name + '」是星星特別款：' + reqText(it) + '就能買（星星不會被花掉）。每次過關得 1 顆星星，一天最多 ' + (state.starMax || 5) + ' 顆喔！';
-    if (it.need) $('shopMsg').insertAdjacentHTML('beforeend', ` <a href="#" data-badge="${esc(it.need)}">${bIcon(it.need)} 看「${esc(bName(it.need))}」怎麼拿</a>`); }
+    lackNeeds(it).forEach(id => $('shopMsg').insertAdjacentHTML('beforeend', ` <a href="#" data-badge="${esc(id)}">${bIcon(id)} 看「${esc(bName(id))}」怎麼拿</a>`)); }
   else if (state.saleLeft === 0 && it.price > 0){ b.disabled = true; b.textContent = '特價已買滿 ' + state.saleLimit + ' 樣'; $('shopMsg').textContent = '特價期間每人限買 ' + state.saleLimit + ' 樣，你已經買滿了！「' + it.name + '」可以先試穿，特價結束後再用原價買。'; }
   else if (state.coins >= it.price){ b.disabled = false; b.textContent = '用 ' + it.price + ' 金幣買下'; $('shopMsg').textContent = it.was ? '「' + it.name + '」限定特價 ' + it.price + ' 金幣（原價 ' + it.was + '），特價到 ' + md(it.saleEnd) + '早上 8 點！' : '「' + it.name + '」很適合波波喔！'; }
   else { b.disabled = true; b.textContent = '還差 ' + (it.price - state.coins) + ' 金幣'; $('shopMsg').textContent = '再去島上答對幾題，就能買「' + it.name + '」了。'; }
@@ -1870,7 +1875,7 @@ function renderBadges(){
 }
 /* 點徽章：跳出說明（怎麼拿、哪天拿到、老師的話；系列徽章列出每一階） */
 /** 這個徽章可以解鎖衣櫃的哪些東西（神秘角色不透露） */
-const unlocks = id => Object.values((state && state.shop) || {}).filter(it => it.need === id && !it.mystery).map(it => it.name);
+const unlocks = id => Object.values((state && state.shop) || {}).filter(it => needs(it).includes(id) && !it.mystery).map(it => it.name);
 function openBadge(card){
   const list = state.badgeList || [], have = new Set(state.badges || []), notes = state.badgeNotes || {}, days = state.badgeDays || {};
   const prog = state.badgeProg || {};
