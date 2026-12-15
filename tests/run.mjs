@@ -1156,7 +1156,7 @@ try {
   });
   await step('老師頒發的徽章限定款：小掃把「我很乾淨」或「乾淨整潔」都能買；肥皂泡泡精靈只有「乾淨整潔」能買', async () => {
     const c = { code: 'DEMO', seat: 3, pin: '3333' }, pw = 'new-pass-1';  // 前面的測試改過老師密碼
-    execSync(`npx wrangler d1 execute DB --local --persist-to ${dir} --command "UPDATE students SET coins = 5000 WHERE class_code = 'DEMO' AND seat = 3"`, { stdio: 'ignore' });
+    execSync(`npx wrangler d1 execute DB --local --persist-to ${dir} --command "UPDATE students SET coins = 5000, sale_buys = 0 WHERE class_code = 'DEMO' AND seat = 3"`, { stdio: 'ignore' });
     let st = (await call('studentLogin', c)).ok;
     // 還沒建立徽章：一樣鎖住，說要哪個徽章
     assert.deepEqual(st.shop.pet_bubble.need, ['名:乾淨整潔']);
@@ -1169,8 +1169,27 @@ try {
     assert.ok((await call('tAwardBadge', pw, 'DEMO', [3], idOf('我很乾淨'), '')).ok);
     assert.match((await call('buyItem', c, 'pet_bubble')).err, /乾淨整潔/, '只有我很乾淨買不到泡泡精靈');
     assert.ok((await call('buyItem', c, 'acc_broom')).ok.owned.includes('acc_broom'), '我很乾淨就能買小掃把');
+    assert.match((await call('buyItem', c, 'hat_bubblecrown')).err, /都要有[\s\S]*還差「乾淨整潔」/, '泡泡皇冠兩個徽章都要有');
     assert.ok((await call('tAwardBadge', pw, 'DEMO', [3], idOf('乾淨整潔'), '')).ok);
     assert.ok((await call('buyItem', c, 'pet_bubble')).ok.owned.includes('pet_bubble'), '乾淨整潔就能買泡泡精靈');
+    assert.ok((await call('buyItem', c, 'hat_bubblecrown')).ok.owned.includes('hat_bubblecrown'), '兩個都有就能買泡泡皇冠');
+    // 🎁 聖誕禮包：每週只能買一包；打開拿到金幣、星星或一件新衣服
+    st = (await call('studentLogin', c)).ok;
+    assert.ok(st.gift.open && !st.gift.boughtThisWeek && st.gift.list.map(x => x.id).join() === 'small,mid,big');
+    const g = (await call('buyGift', c, 'big')).ok;
+    assert.ok(['coins', 'stars', 'item'].includes(g.prize.kind), JSON.stringify(g.prize));
+    if (g.prize.kind === 'coins') { assert.ok(g.prize.amount >= 60 && g.prize.amount <= 200); assert.equal(g.coins, st.coins - 120 + g.prize.amount); }
+    if (g.prize.kind === 'stars') { assert.ok(g.prize.amount >= 3 && g.prize.amount <= 4); assert.equal(g.stars, st.stars + g.prize.amount); assert.equal(g.coins, st.coins - 120); }
+    if (g.prize.kind === 'item') { assert.ok(g.owned.includes(g.prize.item) && !st.owned.includes(g.prize.item)); assert.equal(g.coins, st.coins - 120); }
+    assert.ok(g.gift.boughtThisWeek);
+    assert.match((await call('buyGift', c, 'small')).err, /這週已經買過/, '一週只能買一包');
+    const gp = await page('/?c=DEMO');
+    await gp.fill('#iSeat', '3'); await gp.fill('#iPin', '3333'); await gp.click('#bLogin'); await gp.waitForSelector('#vMap:not(.hidden)'); await closeNews(gp);
+    await gp.click('#bShop'); await gp.waitForSelector('#vShop:not(.hidden)');
+    await gp.click('#tabGift');
+    assert.equal(await gp.locator('#shopGift .gift').count(), 3);
+    assert.match(await gp.textContent('#shopGift'), /這週已經買過了/);
+    assert.ok(await gp.locator('#shopGift [data-gift="small"]').isDisabled());
     // 還原：不要佔掉後面測試的特價限買次數
     execSync(`npx wrangler d1 execute DB --local --persist-to ${dir} --command "UPDATE students SET sale_buys = 0 WHERE class_code = 'DEMO' AND seat = 3"`, { stdio: 'ignore' });
   });

@@ -239,6 +239,7 @@ label{display:block;font-weight:800;margin-bottom:6px}
 #askHint .faq{margin:8px 0}#askHint>p{margin:8px 0 0;font-weight:800}.askrow{display:flex;align-items:center;gap:10px;margin:8px 0}#askPrev{max-height:90px;border-radius:10px}.askchk{display:flex!important;align-items:center;gap:8px;margin:6px 0 10px}.askchk input{width:auto!important;margin:0;flex:none}
 .stabs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}.stabs button{border-radius:999px;padding:6px 12px;font-weight:800;background:#fff;border:3px solid #f1e3c8}.stabs button.on{background:var(--butter);border-color:var(--butter)}
 #vShop .myst svg{filter:brightness(0) opacity(.45)}
+.gifts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.gift{border:3px solid #f6c7c7;background:#fff6f4;border-radius:18px;padding:10px;text-align:center;display:grid;gap:6px;justify-items:center}.gift-box{font-size:40px;line-height:1}
 .saves{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.saves .sv{border:3px solid #f1e3c8;background:#fffaf0;border-radius:18px;padding:8px;text-align:center;display:grid;gap:6px}.saves .sv svg{width:90px;height:auto;margin:0 auto}
 .fgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;width:min(260px,100%);aspect-ratio:1;touch-action:none;border:3px solid #8a5a3c;border-radius:6px;background:#8a5a3c}.fgrid i{display:block;border-radius:2px}
 .fpal{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.fpal button{width:28px;height:28px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #e3dfee}.fpal button.on{box-shadow:0 0 0 3px #4a4566}
@@ -570,11 +571,12 @@ label{display:block;font-weight:800;margin-bottom:6px}
         <div class="stage" id="shopStage"></div>
         <div><p id="shopMsg" style="margin:0 0 12px;font-weight:600">點選下面的東西，先幫波波試穿看看！</p><button class="btn" id="bShopAct" disabled>選一樣東西</button> <button class="btn soft small" id="bShopBare" type="button">全部脫下</button><span id="ccWrap" class="hidden"> <input type="color" id="ccPick" value="#ffb3d9" aria-label="自訂顏色"></span></div>
       </div>
-      <div class="stabs" id="shopTabs" role="tablist"><button data-st="shopList" class="on">👕 衣櫃</button><button data-st="shopSaves">💾 造型存檔</button><button data-st="shopFlag">🚩 我的旗子</button><button data-st="shopWish">🌠 許願池</button></div>
+      <div class="stabs" id="shopTabs" role="tablist"><button data-st="shopList" class="on">👕 衣櫃</button><button data-st="shopSaves">💾 造型存檔</button><button data-st="shopFlag">🚩 我的旗子</button><button data-st="shopWish">🌠 許願池</button><button data-st="shopGift" id="tabGift" class="hidden">🎁 聖誕禮包</button></div>
       <div id="shopList"></div>
       <div id="shopSaves" class="hidden"></div>
       <div id="shopFlag" class="hidden"></div>
       <div id="shopWish" class="hidden"></div>
+      <div id="shopGift" class="hidden"></div>
       <p class="tips">金幣是答對題目賺來的，每答對 1 題得 1 枚。老師加點看的是你「累積賺到」的金幣，在這裡花掉也不會少算喔！<br>你已經累積賺到 <b id="shopEarned">0</b> 枚金幣。</p>
     </div>
   </section>
@@ -624,6 +626,7 @@ const HATS = {
   hat_bow:'<path d="M60 36 L38 24 Q34 36 38 46 Z M60 36 L82 24 Q86 36 82 46 Z" fill="#ff8fa3" stroke="#e66d84" stroke-width="2" stroke-linejoin="round"/><circle cx="60" cy="36" r="6" fill="#e66d84"/>',
   hat_straw:'<ellipse cx="60" cy="42" rx="42" ry="8" fill="#f3d58c" stroke="#ddb65e" stroke-width="2"/><path d="M38 42 Q38 18 60 18 Q82 18 82 42 Z" fill="#f3d58c" stroke="#ddb65e" stroke-width="2"/><path d="M39 36 Q60 31 81 36 L81 41 Q60 36 39 41 Z" fill="#ff8fa3"/>',
   hat_pirate:'<path d="M26 44 Q34 20 60 18 Q86 20 94 44 Q60 34 26 44 Z" fill="#4a4566"/><path d="M26 44 Q60 34 94 44" stroke="#ffd66b" stroke-width="3" fill="none"/><circle cx="60" cy="30" r="6" fill="#fff"/><path d="M56 27 L64 33 M64 27 L56 33" stroke="#4a4566" stroke-width="2"/>',
+  hat_bubblecrown:'<path d="M38 44 L36 22 L48 32 L60 16 L72 32 L84 22 L82 44 Z" fill="#dff3ff" stroke="#7cc4ee" stroke-width="2.5" stroke-linejoin="round"/><circle cx="36" cy="18" r="5" fill="#e6f6ff" stroke="#7cc4ee" stroke-width="1.6"/><circle cx="60" cy="11" r="6" fill="#e6f6ff" stroke="#7cc4ee" stroke-width="1.6"/><circle cx="84" cy="18" r="5" fill="#e6f6ff" stroke="#7cc4ee" stroke-width="1.6"/><path d="M57 8 Q59 6 62 7" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="60" cy="35" r="4" fill="#f7b8e0"/><circle cx="47" cy="38" r="3" fill="#c9b8f7"/><circle cx="73" cy="38" r="3" fill="#9be0f0"/>',
   hat_crown:'<path d="M38 44 L36 20 L48 32 L60 14 L72 32 L84 20 L82 44 Z" fill="#ffd66b" stroke="#e6a92a" stroke-width="2.5" stroke-linejoin="round"/><circle cx="60" cy="34" r="4" fill="#ff8fa3"/><circle cx="46" cy="38" r="3" fill="#7cc2ff"/><circle cx="74" cy="38" r="3" fill="#7fd8b5"/>',
   hat_stars:'<path d="M34 46 Q60 22 86 46" stroke="#ffd66b" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M60 16 l3.4 6.9 7.6 1.1 -5.5 5.4 1.3 7.6 -6.8 -3.6 -6.8 3.6 1.3 -7.6 -5.5 -5.4 7.6 -1.1 Z" fill="#ffd66b" stroke="#e6a92a" stroke-width="1.5" stroke-linejoin="round"/><path d="M40 26 l2 4 4.4 .6 -3.2 3.1 .8 4.3 -4 -2.1 -4 2.1 .8 -4.3 -3.2 -3.1 4.4 -.6 Z" fill="#ff8fa3"/><path d="M80 26 l2 4 4.4 .6 -3.2 3.1 .8 4.3 -4 -2.1 -4 2.1 .8 -4.3 -3.2 -3.1 4.4 -.6 Z" fill="#7cc2ff"/>',
   hat_xmas:'<path d="M30 44 Q46 8 78 14 Q96 20 100 40 Q90 30 80 32 Q70 26 62 30 Z" fill="#d7263d" stroke="#a3192b" stroke-width="2" stroke-linejoin="round"/><path d="M28 46 Q60 34 92 44 L92 52 Q60 42 28 54 Z" fill="#fff" stroke="#e3dfee" stroke-width="1.5"/><circle cx="100" cy="42" r="7" fill="#fff" stroke="#e3dfee" stroke-width="1.5"/>',
@@ -1583,12 +1586,37 @@ async function takeOff(slots, msg){
 function openShop(){ trying = Object.assign({}, state.outfit); selId = null; shopTab('shopList'); renderShop(); show('vShop'); }
 function shopTab(id){
   document.querySelectorAll('#shopTabs [data-st]').forEach(b => b.classList.toggle('on', b.dataset.st === id));
-  ['shopList', 'shopSaves', 'shopFlag', 'shopWish'].forEach(x => $(x).classList.toggle('hidden', x !== id));
+  ['shopList', 'shopSaves', 'shopFlag', 'shopWish', 'shopGift'].forEach(x => $(x).classList.toggle('hidden', x !== id));
+  if (id === 'shopGift') renderGift();
   if (id === 'shopSaves') renderSaves();
   if (id === 'shopFlag') renderFlag();
   if (id === 'shopWish') renderWish();
 }
 const shopApply = r => { state = Object.assign({}, state, r); trying = Object.assign({}, state.outfit); };
+/* 🎁 聖誕禮包：大中小，每週只能買一包，打開隨機拿到金幣、星星或一件新衣服 */
+function renderGift(){
+  const g = state.gift;
+  $('tabGift').classList.toggle('hidden', !(g && g.open));
+  if (!g || !g.open) return;
+  const pct = x => Math.round(x * 100) + '%';
+  $('shopGift').innerHTML = '<p class="small">每週只能買 <b>1 包</b>（大中小選一種），每週一重新開放；賣到 12/31。打開會隨機拿到金幣、星星或一件還沒有的衣服！</p>'
+    + (g.boughtThisWeek ? '<p class="small"><b>這週已經買過了，下週一再來！</b></p>' : '')
+    + '<div class="gifts">' + g.list.map(x => `<div class="gift"><div class="gift-box">🎁</div><b>${esc(x.name)}</b><span class="small">金幣 ${x.coins[0]}～${x.coins[1]}（${pct(x.p.coins)}）<br>星星 ${x.stars[0] === x.stars[1] ? x.stars[0] : x.stars[0] + '～' + x.stars[1]} 顆（${pct(x.p.stars)}）<br>${x.itemMax} 金幣以內的衣服（${pct(x.p.item)}）</span><button class="btn small" data-gift="${x.id}" ${g.boughtThisWeek || state.coins < x.price ? 'disabled' : ''}>${x.price} 金幣</button></div>`).join('') + '</div>'
+    + '<p class="small" id="giftMsg"></p>';
+}
+$('shopGift').addEventListener('click', async e => {
+  const b = e.target.closest('[data-gift]'); if (!b) return;
+  const x = state.gift.list.find(y => y.id === b.dataset.gift);
+  if (!state.isTest && !confirm('你是「' + state.seat + ' 號' + (state.nick ? ' ' + state.nick : '') + '」嗎？\n確定花 ' + x.price + ' 金幣買「' + x.name + '」？這週就不能再買其他禮包了。\n\n不是你的帳號，請按「取消」並登出。')) return;
+  b.disabled = true;
+  try{
+    const r = await api('buyGift', cred, x.id);
+    shopApply(r); renderShop(); shopTab('shopGift');
+    const p = r.prize;
+    $('giftMsg').innerHTML = '<b>🎉 打開' + esc(x.name) + '：' + (p.kind === 'coins' ? '拿到 ' + p.amount + ' 金幣！' : p.kind === 'stars' ? '拿到 ' + p.amount + ' 顆星星！' : '拿到「' + esc(p.name) + '」！去衣櫃幫波波穿上吧～') + '</b>';
+    sparkle($('shopStage'));
+  }catch(err){ $('giftMsg').textContent = err.message; b.disabled = false; }
+});
 /* 💾 造型存檔：照順序解鎖，越後面越貴 */
 function renderSaves(){
   const sv = state.saves || { slots: 0, list: [], prices: [50, 150, 300] };
@@ -1681,16 +1709,18 @@ const bIcon = id => ((state.badgeList || []).find(b => b.id === id) || {}).icon 
 const hasBadge = id => (state.badges || []).includes(id);
 /** 指定徽章可以是一個或好幾個（好幾個時有其中一個就可以，例如「我很乾淨」或「乾淨整潔」） */
 const needs = it => [].concat(it.need || []).filter(Boolean);
-const lackNeeds = it => needs(it).some(hasBadge) ? [] : needs(it);
+/** needAll：每一個徽章都要有（例如「我很乾淨」和「乾淨整潔」） */
+const needAll = it => [].concat(it.needAll || []).filter(Boolean);
+const lackNeeds = it => (needs(it).some(hasBadge) ? [] : needs(it)).concat(needAll(it).filter(id => !hasBadge(id)));
 const locked = it => ((it.stars && state.stars < it.stars) || (it.badges && (state.badges || []).length < it.badges) || lackNeeds(it).length > 0);
-const req = it => [it.stars ? '⭐' + it.stars : '', it.badges ? '🏅' + it.badges : ''].concat((needs(it).length ? [needs(it).map(id => bIcon(id) + bName(id)).join('或')] : [])).filter(Boolean).join('＋');
+const req = it => [it.stars ? '⭐' + it.stars : '', it.badges ? '🏅' + it.badges : ''].concat(needs(it).length ? [needs(it).map(id => bIcon(id) + bName(id)).join('或')] : [], needAll(it).map(id => bIcon(id) + bName(id))).filter(Boolean).join('＋');
 /** 還差什麼：星星、徽章數、指定徽章 */
 const lack = it => {
   const ns = Math.max(0, (it.stars || 0) - state.stars), nb = Math.max(0, (it.badges || 0) - (state.badges || []).length);
-  return '還差 ' + [ns ? ns + ' 顆星星' : '', nb ? nb + ' 個徽章' : '', lackNeeds(it).length ? '「' + lackNeeds(it).map(bName).join('」或「') + '」徽章' : ''].filter(Boolean).join('、');
+  return '還差 ' + [ns ? ns + ' 顆星星' : '', nb ? nb + ' 個徽章' : '', lackNeeds(it).length ? '「' + lackNeeds(it).map(bName).join('」「') + '」徽章' : ''].filter(Boolean).join('、');
 };
 /** 解鎖條件的說明文字 */
-const reqText = it => [it.stars ? '累積 ' + it.stars + ' 顆星星' : '', it.badges ? '拿到 ' + it.badges + ' 個徽章' : '', needs(it).length ? '拿到「' + needs(it).map(bName).join('」或「') + '」徽章' : ''].filter(Boolean).join('，還要');
+const reqText = it => [it.stars ? '累積 ' + it.stars + ' 顆星星' : '', it.badges ? '拿到 ' + it.badges + ' 個徽章' : '', needs(it).length ? '拿到「' + needs(it).map(bName).join('」或「') + '」徽章' : '', needAll(it).length ? '「' + needAll(it).map(bName).join('」和「') + '」徽章都拿到' : ''].filter(Boolean).join('，還要');
 const setPrice = (set, owned) => Math.round(set.items.filter(x => !owned.has(x)).reduce((a, x) => a + state.shop[x].price, 0) * 0.8);
 const setLook = set => { const o = {}; set.items.forEach(x => { o[state.shop[x].slot] = x; }); return o; };
 const WD = '日一二三四五六';
@@ -1714,6 +1744,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-sf]'
 let shopFilter = 'all';
 const SHOP_FILTERS = [['all', '全部'], ['new', '🆕 新品'], ['afford', '💰 我買得起的'], ['mine', '👕 我已經有的']];
 function renderShop(){
+  $('tabGift').classList.toggle('hidden', !(state.gift && state.gift.open));
   const shop = state.shop, owned = new Set(state.owned);
   const has = id => shop[id].price === 0 || owned.has(id);
   const newNames = new Set(((state.shopInfo || {}).lastDrop || {}).items || []);
@@ -1741,7 +1772,7 @@ function renderShop(){
       const it = shop[id], wear = state.outfit[slot] === id;
       const pv = Object.assign({}, DEFAULT_LOOK, {[slot]: id}, slot === 'ear' ? {species: LONG_EARS.includes(state.outfit.species) ? state.outfit.species : 'sp_bunny'} : slot === 'hair' ? {hat: 'hat_none'} : {});
       return `<button class="item${wear ? ' on wear' : ''}${selId === id ? ' sel' : ''}" data-id="${id}">${it.mystery ? `<span class="myst">${mascot('happy', pv)}</span>` : mascot('happy', pv)}${it.key ? '🔑 ' : ''}${it.until ? '🎄 ' : ''}${esc(it.name)}${it.set && sets[it.set] ? `<span class="settag">${esc(sets[it.set].name.replace('套裝', ''))}</span>` : ''}
-        <small>${wear ? '穿著中' : has(id) ? '已擁有' : it.soon ? '🔜 ' + md(it.soon) + '8 點上架' : (locked(it) ? '🔒 ' + req(it) + ' 解鎖' : (it.stars || it.badges || it.need ? req(it) + '・' : '') + priceTag(it))}</small></button>`;
+        <small>${wear ? '穿著中' : has(id) ? '已擁有' : it.soon ? '🔜 ' + md(it.soon) + '8 點上架' : (locked(it) ? '🔒 ' + req(it) + ' 解鎖' : (it.stars || it.badges || it.need || it.needAll ? req(it) + '・' : '') + priceTag(it))}</small></button>`;
     }).join('') + '</div>'; }).join('') + (shown ? '' : '<p class="small" style="text-align:center;opacity:.8">這裡還沒有東西，換一個篩選看看。</p>');
   const b = $('bShopAct');
   if (!selId){ b.disabled = true; b.textContent = '選一樣東西'; return; }
@@ -1770,7 +1801,7 @@ function renderShop(){
     b.disabled = true; b.textContent = lack(it);
     $('shopMsg').textContent = it.badges
       ? '「' + it.name + '」是高級款：要' + reqText(it) + '才能買（星星和徽章都不會被花掉）。'
-      : it.need && !it.stars
+      : (it.need || it.needAll) && !it.stars
       ? '「' + it.name + '」是徽章限定款：' + reqText(it) + '就能用金幣買。'
       : '「' + it.name + '」是星星特別款：' + reqText(it) + '就能買（星星不會被花掉）。每次過關得 1 顆星星，一天最多 ' + (state.starMax || 5) + ' 顆喔！';
     lackNeeds(it).forEach(id => $('shopMsg').insertAdjacentHTML('beforeend', ` <a href="#" data-badge="${esc(id)}">${bIcon(id)} 看「${esc(bName(id))}」怎麼拿</a>`)); }
@@ -1875,7 +1906,7 @@ function renderBadges(){
 }
 /* 點徽章：跳出說明（怎麼拿、哪天拿到、老師的話；系列徽章列出每一階） */
 /** 這個徽章可以解鎖衣櫃的哪些東西（神秘角色不透露） */
-const unlocks = id => Object.values((state && state.shop) || {}).filter(it => needs(it).includes(id) && !it.mystery).map(it => it.name);
+const unlocks = id => Object.values((state && state.shop) || {}).filter(it => (needs(it).includes(id) || needAll(it).includes(id)) && !it.mystery).map(it => it.name);
 function openBadge(card){
   const list = state.badgeList || [], have = new Set(state.badges || []), notes = state.badgeNotes || {}, days = state.badgeDays || {};
   const prog = state.badgeProg || {};

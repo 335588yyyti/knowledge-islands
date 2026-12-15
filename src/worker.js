@@ -248,6 +248,8 @@ const SHOP = {
    * 小掃把：「我很乾淨」或「乾淨整潔」都能買；肥皂泡泡精靈：只有「乾淨整潔」能買 */
   acc_broom: { slot: 'acc', name: '小掃把', price: 60, need: ['名:我很乾淨', '名:乾淨整潔'] },
   pet_bubble: { slot: 'pet', name: '肥皂泡泡精靈', price: 100, need: '名:乾淨整潔' },
+  /* needAll：每一個都要有 */
+  hat_bubblecrown: { slot: 'hat', name: '泡泡皇冠', price: 150, needAll: ['名:我很乾淨', '名:乾淨整潔'] },
   /* 自己畫的旗子：flag_mine 要有通過審核的旗子才能用 */
   flag_none: { slot: 'flag', name: '不插旗子', price: 0 },
   flag_mine: { slot: 'flag', name: '我的旗子', price: 0, mine: true }
@@ -285,7 +287,7 @@ const KEEP4 = new Set(['eye_brown', 'cheek_rose']);
 const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 function regularPrice(id) {
   const p = SHOP[id].price;
-  if (!p || SHOP[id].need || SHOP[id].fixed) return p;
+  if (!p || SHOP[id].need || SHOP[id].needAll || SHOP[id].fixed) return p;
   if (p === 4) return KEEP4.has(id) ? 4 : 10;
   return p <= 150 ? p * 2 : Math.round(p * 1.5 / 5) * 5;
 }
@@ -328,6 +330,7 @@ function shopView(ctx, have, isTest, custom) {
     if (!isTest && !onShelf(ctx, id, day) && !mine.has(id) && !(nx && DROP_OF[id] === nx.day) && !(day < launchDay(ctx))) return;
     out[id] = Object.assign({}, SHOP[id], priceInfo(ctx, id, day));
     if (SHOP[id].need) out[id].need = Array.isArray(SHOP[id].need) || SHOP[id].need.startsWith('名:') ? resolveNeed(SHOP[id].need, custom) : SHOP[id].need;
+    if (SHOP[id].needAll) out[id].needAll = resolveNeed(SHOP[id].needAll, custom);
     if (SHOP[id].wish) out[id].name = WISH_TAG + SHOP[id].name;  // 衣櫃裡標出許願池實現的商品
     if (mine.has(id)) out[id].soon = '';  // 測試帳號看到的標示跟同學一樣，只是點了就能穿
     // 隱藏商品上架前：只給陰影，不給名字（測試帳號也一樣）
@@ -364,13 +367,15 @@ const setPrice = (ctx, set, have) => Math.round(set.items.filter(x => !have.incl
 const badgeCount = async (ctx, cls, s) => (await ctx.first('SELECT COUNT(*) AS n FROM badges WHERE class_code = ? AND seat = ?', cls.code, s.seat)).n;
 /** 指定徽章：物品寫了 need，就要先拿到那個徽章 */
 async function checkNeed(ctx, cls, s, item, label) {
-  if (!item.need) return;
-  const custom = needList(item.need).some(n => n.startsWith('名:')) ? await customBadges(ctx) : [];
-  const ids = resolveNeed(item.need, custom);
+  if (!item.need && !item.needAll) return;
+  const custom = needList(item.need).concat(needList(item.needAll)).some(n => n.startsWith('名:')) ? await customBadges(ctx) : [];
   const rows = await ctx.all('SELECT badge FROM badges WHERE class_code = ? AND seat = ?', cls.code, s.seat);
   const got = new Set(rows.map(r => r.badge));
   const nameOf = id => (BADGE_MAP[id] || custom.find(c => c.id === id) || {}).name || id.replace(/^名:/, '');
-  if (!ids.some(id => got.has(id))) fail('要先拿到「' + ids.map(nameOf).join('」或「') + '」徽章，才能買「' + label + '」。');
+  const any = resolveNeed(item.need, custom), all = resolveNeed(item.needAll, custom);
+  if (any.length && !any.some(id => got.has(id))) fail('要先拿到「' + any.map(nameOf).join('」或「') + '」徽章，才能買「' + label + '」。');
+  const lack = all.filter(id => !got.has(id));
+  if (lack.length) fail('「' + all.map(nameOf).join('」和「') + '」徽章都要有，才能買「' + label + '」（還差「' + lack.map(nameOf).join('」「') + '」）。');
 }
 /* ---------- 主力島 ----------
  * 老師在系統設定勾選主力科目（預設國語、數學）：
@@ -806,7 +811,7 @@ async function state(ctx, cls, s) {
     coins: s.coins, earned: s.earned, stars: s.stars, stamps: s.stamps,
     streak: liveStreak(s), todayDone: s.last_day === today(), starToday: s.star_day === today() ? s.star_today : 0, starMax: STAR_DAILY_MAX, newsSeen: s.news_seen || '',
     islands, literacy, wrong, exam: ex, perRound: num(set.per_round) || 10, passRatio: num(set.pass_ratio) || 0.7,
-    owned: owned(s), outfit: outfit(s), shop: shopView(ctx, owned(s), !!s.is_test, custom), sets: setsView(ctx, !!s.is_test), shopInfo: shopInfo(ctx), isTest: !!s.is_test, focus: Object.assign(await focusConf(ctx), { done: focusToday(s), bonus: FOCUS_BONUS, rate: FOCUS_RATE, litRate: FOCUS_LIT_RATE, days: s.focus_days || 0 }), customColor: s.custom_color || '', saves: { slots: s.save_slots || 0, list: jsonp(s.saved, []), prices: SAVE_PRICES },  saleLeft: (q => q.active ? q.left : null)(saleQuota(ctx, s)), saleLimit: SALE_LIMIT
+    owned: owned(s), outfit: outfit(s), shop: shopView(ctx, owned(s), !!s.is_test, custom), sets: setsView(ctx, !!s.is_test), shopInfo: shopInfo(ctx), isTest: !!s.is_test, focus: Object.assign(await focusConf(ctx), { done: focusToday(s), bonus: FOCUS_BONUS, rate: FOCUS_RATE, litRate: FOCUS_LIT_RATE, days: s.focus_days || 0 }), customColor: s.custom_color || '', saves: { slots: s.save_slots || 0, list: jsonp(s.saved, []), prices: SAVE_PRICES },  saleLeft: (q => q.active ? q.left : null)(saleQuota(ctx, s)), saleLimit: SALE_LIMIT, gift: giftView(ctx, s)
   };
 }
 
@@ -1154,6 +1159,52 @@ API.submitRound = async (ctx, cred, island, responses, meta) => {
     badges: nb.map(b => ({ id: b.id, icon: b.icon, name: b.name, desc: b.desc })), state: st };
 };
 
+/* ---------- 🎁 聖誕禮包：大中小三種，打開隨機拿到金幣、星星或一件還沒有的商品；每人每週只能買一包，賣到 12/31 ----------
+ * 機率加起來是 1；商品只從「已上架、沒有限制（星星、徽章、指定徽章）、價格在上限以內、還沒有」的裡面抽，抽不到就改給金幣 */
+const GIFT_UNTIL = '2027-01-01';
+const GIFTS = {
+  small: { name: '小禮包', price: 30, coins: [10, 50], stars: [1, 1], itemMax: 60, p: { coins: 0.6, stars: 0.2, item: 0.2 } },
+  mid: { name: '中禮包', price: 60, coins: [30, 100], stars: [2, 2], itemMax: 100, p: { coins: 0.5, stars: 0.2, item: 0.3 } },
+  big: { name: '大禮包', price: 120, coins: [60, 200], stars: [3, 4], itemMax: 150, p: { coins: 0.45, stars: 0.2, item: 0.35 } }
+};
+const weekOf = day => addDays(day, -((new Date(day + 'T00:00:00Z').getUTCDay() + 6) % 7));  // 那週的週一
+const rand01 = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+const randIn = (a, b) => a + Math.floor(rand01() * (b - a + 1));
+const giftOpen = ctx => shopDay(ctx) < GIFT_UNTIL;
+function giftView(ctx, s) {
+  const open = giftOpen(ctx);
+  return { open, until: GIFT_UNTIL, boughtThisWeek: open && (s.gift_week || '') === weekOf(shopDay(ctx)),
+    list: Object.entries(GIFTS).map(([id, g]) => ({ id, name: g.name, price: g.price, coins: g.coins, stars: g.stars, itemMax: g.itemMax, p: g.p })) };
+}
+API.buyGift = async (ctx, cred, id) => {
+  const { cls, s } = await auth(ctx, cred, false);
+  const g = GIFTS[id];
+  if (!g) fail('沒有這種禮包。');
+  const day = shopDay(ctx), wk = weekOf(day);
+  if (!giftOpen(ctx)) fail('聖誕禮包已經賣完囉！');
+  if ((s.gift_week || '') === wk) fail('這週已經買過禮包了，下週一再來！');
+  if (s.coins < g.price) fail('金幣還不夠，再去島上挑戰吧！');
+  const have = owned(s);
+  const pool = Object.keys(SHOP).filter(x => { const it = SHOP[x]; return it.price > 0 && !have.includes(x) && !it.stars && !it.badges && !it.need && !it.needAll && !it.hidden && !it.mine && !it.fixed && !it.until && onShelf(ctx, x, day) && !priceInfo(ctx, x, day).soon && priceInfo(ctx, x, day).price <= g.itemMax; });
+  const r = rand01();
+  let kind = r < g.p.coins ? 'coins' : r < g.p.coins + g.p.stars ? 'stars' : 'item';
+  if (kind === 'item' && !pool.length) kind = 'coins';
+  let amount = 0, item = '';
+  if (kind === 'coins') amount = randIn(g.coins[0], g.coins[1]);
+  if (kind === 'stars') amount = randIn(g.stars[0], g.stars[1]);
+  if (kind === 'item') { item = pool[randIn(0, pool.length - 1)]; have.push(item); }
+  const res = await ctx.run('UPDATE students SET coins = coins - ? + ?, stars = stars + ?, owned = ?, gift_week = ? WHERE class_code = ? AND seat = ? AND coins >= ? AND gift_week != ?',
+    g.price, kind === 'coins' ? amount : 0, kind === 'stars' ? amount : 0, JSON.stringify(have), wk, cls.code, s.seat, g.price, wk);
+  if (!res.meta.changes) fail('這週已經買過禮包，或金幣不夠喔！');
+  const ts = stampNow();
+  // 購買紀錄：禮包本身記原價；抽到的商品記 0 元（老師退貨時不會多退）
+  await ctx.batch([ctx.stmt('INSERT INTO buy_log (ts, class_code, seat, item, price) VALUES (?,?,?,?,?)', ts, cls.code, s.seat, 'gift_' + id, g.price)]
+    .concat(item ? [ctx.stmt('INSERT INTO buy_log (ts, class_code, seat, item, price) VALUES (?,?,?,?,?)', ts, cls.code, s.seat, item, 0)] : []));
+  s.coins = s.coins - g.price + (kind === 'coins' ? amount : 0); s.stars += kind === 'stars' ? amount : 0; s.owned = JSON.stringify(have); s.gift_week = wk;
+  const st = await shopState(ctx, cls, s);
+  return Object.assign(st, { prize: { kind, amount, item, name: item ? SHOP[item].name : '' } });
+};
+
 API.buyItem = async (ctx, cred, id) => {
   const { cls, s } = await auth(ctx, cred, false);
   const item = SHOP[id];
@@ -1244,7 +1295,7 @@ async function shopState(ctx, cls, s) {
   return { coins: s.coins, earned: s.earned, stars: s.stars, badges: brows.map(r => r.badge), badgeList: BADGES.concat(custom),
     owned: owned(s), outfit: outfit(s), shop: shopView(ctx, owned(s), !!s.is_test, custom), sets: setsView(ctx, !!s.is_test), shopInfo: shopInfo(ctx),
     isTest: !!s.is_test, saleLeft: q.active ? q.left : null, saleLimit: SALE_LIMIT, flag, customColor: s.custom_color || '',
-    saves: { slots: s.save_slots || 0, list: jsonp(s.saved, []), prices: SAVE_PRICES } };
+    saves: { slots: s.save_slots || 0, list: jsonp(s.saved, []), prices: SAVE_PRICES }, gift: giftView(ctx, s) };
 }
 
 /* ---------- 自訂顏色、造型存檔 ---------- */
