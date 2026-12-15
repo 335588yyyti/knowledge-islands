@@ -1116,7 +1116,9 @@ try {
     assert.match((await call('voteWish', c1w, wl[0].id)).err, /自己/, '不能幫自己集氣');
     assert.equal((await call('voteWish', c3w, wl[0].id)).ok, true);
     let wv = (await call('wishes', c3w)).ok;
-    assert.equal(wv.pub[0].votes, 1); assert.equal(wv.pub[0].left, 14, '公開後有 14 天可以集氣'); assert.ok(wv.votedWeek);
+    assert.ok(wv.votedWeek); assert.ok(!('votes' in wv.pub[0]) && !('left' in wv.pub[0]), '學生看不到集氣數和剩幾天');
+    const tw = (await call('tWishes', pw, 'DEMO')).ok.find(w => w.id === wl[0].id);
+    assert.equal(tw.votes, 1); assert.equal(tw.left, 14, '公開後有 14 天可以集氣（後台看得到）');
     // 集氣一人一週一次：另一個公開的願望這週不能再集氣；收回這週的集氣就可以換
     sql("INSERT INTO wishes (ts, week, class_code, seat, text, image, status, public_day) VALUES ('2026-01-01 08:00', '2026-01-01', 'DEMO', 2, '想要彩虹翅膀', '', 'public', date('now', '+8 hours'))");
     const other = (await call('wishes', c3w)).ok.pub.find(w => w.text === '想要彩虹翅膀');
@@ -1131,6 +1133,19 @@ try {
     wv = (await call('wishes', c3w)).ok;
     assert.ok(!wv.pub.some(w => w.text === '想要彩虹翅膀'), '時間到就不在公開的願望裡');
     assert.equal((await call('tWishes', pw, 'DEMO')).ok.find(w => w.text === '想要彩虹翅膀').status, 'expired');
+    // 集氣滿 8 個：集氣成功，製作中（不會過期）；不採用時退還許願金
+    sql("INSERT INTO wishes (ts, week, class_code, seat, text, image, status, public_day, votes, fee) VALUES ('2026-01-02 08:00', '2026-01-01', 'DEMO', 2, '想要星星斗篷', '', 'public', date('now', '+8 hours'), 7, 20)");
+    const cape = (await call('wishes', c1w)).ok.pub.find(w => w.text === '想要星星斗篷');
+    assert.equal((await call('voteWish', c1w, cape.id)).ok, true);
+    const capeS = (await call('wishes', c1w)).ok.pub.find(w => w.id === cape.id);
+    assert.equal(capeS.status, 'goal', '第 8 個集氣：集氣成功');
+    assert.match((await call('voteWish', c1w, cape.id)).err, /找不到/, '集氣成功後不能收回');
+    sql("UPDATE wishes SET public_day = '2026-01-01' WHERE text = '想要星星斗篷'");
+    assert.equal((await call('tWishes', pw, 'DEMO')).ok.find(w => w.id === cape.id).status, 'goal', '集氣成功不會過期');
+    assert.match((await call('tWish', pw, cape.id, 'public', '')).err, /集氣成功/);
+    const c2coins = (await call('tDashboard', pw, 'DEMO')).ok.students.find(x => x.seat === 2).coins;
+    assert.ok((await call('tWish', pw, cape.id, 'declined', '斗篷太難畫')).ok);
+    assert.equal((await call('tDashboard', pw, 'DEMO')).ok.students.find(x => x.seat === 2).coins, c2coins + 20, '集氣成功的願望不採用：退還許願金');
     const xw = (await (await fetch(BASE + '/api/xWishes', { method: 'POST', headers: { 'x-import-token': IMPORT_TOKEN }, body: JSON.stringify({ args: [] }) })).json()).ok;
     assert.ok(xw.some(w => w.text === '想要太空貓的頭盔'));
     // 商品擁有人數統計（挑要預告下架的）：不含測試帳號

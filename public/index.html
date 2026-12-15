@@ -1134,7 +1134,7 @@ const NEWS = {
   sections: [{ since: 'gift-2026-12-15', title: '🎁 聖誕禮包、徽章限定商品、許願池新規則', items: [
     ['🎁', '聖誕禮包（賣到 12/31）', '小禮包 80、中禮包 200、大禮包 450 金幣。打開會隨機拿到幾樣你還沒有的商品，原價加起來一定比禮包貴！每種禮包每週可以買 1 包。在衣櫃的「🎁 聖誕禮包」。'],
     ['🧹', '老師徽章限定商品', '小掃把：有「我很乾淨」或「乾淨整潔」徽章就能買。肥皂泡泡精靈：要有「乾淨整潔」。泡泡皇冠：兩個徽章都要有！'],
-    ['🌠', '許願池新規則', '許願要先付 20 金幣許願金。公開後有 14 天可以集氣，時間到還沒實現就算失敗，許願金不退。實現時許願金會扣抵價錢，商品直接放進你的衣櫃。集氣每人每週 1 次，不能幫自己集氣。'],
+    ['🌠', '許願池新規則', '許願要先付 20 金幣許願金。公開後有 14 天可以集氣，集氣夠多就有機會實現；時間到還沒實現就算失敗，許願金不退。實現時許願金會扣抵價錢，商品直接放進你的衣櫃。集氣每人每週 1 次，不能幫自己集氣。'],
     ['📚', '段考衝刺島變亮了', '有段考時，段考衝刺島金幣×1.5，在那裡過關也能蓋印章，每日任務也多一項「段考衝刺島」！']
   ] }, { since: 'trex-2026-12-13', title: '🦖 許願池：霸王龍來了！', items: [
     ['🦖', '新角色：霸王龍', '大家集氣最多的願望！有大牙齒、小短手，還有一條帶刺的大尾巴，顏色跟著波波換，綠色最像喔。']
@@ -1217,6 +1217,8 @@ function askPopup(){
   const secs = [];
   if (coin.length) secs.push({ title: '💰 老師調整了你的金幣', items: coin.map(c => [c.amount > 0 ? '🎁' : '📉', (c.amount > 0 ? '老師給你 +' + c.amount : '老師扣了 ' + (-c.amount)) + ' 金幣', c.reason || (c.amount > 0 ? '繼續加油！' : '下次要注意喔。')]) });
   if (wish.length) secs.push({ title: '🌠 你的願望', items: wish.map(w => w.status === 'done' ? ['🎉', '你許的願望實現了！「' + w.text.slice(0, 30) + '」', (w.note ? w.note + '。' : '') + (w.item ? (w.paid ? '「' + w.item + '」已經自動買好，放進你的衣櫃了（許願金已經扣抵）！' : '「' + w.item + '」要再付 ' + w.owe + ' 金幣（許願金已經扣抵），金幣存夠了，下次登入就會自動買給你！') : '快去衣櫃看看！')]
+    : w.status === 'goal' ? ['🎯', '你的願望集氣成功了！「' + w.text.slice(0, 30) + '」', '大家都想要！老師會把它做出來，上架時會自動買給你（許願金會扣抵）。']
+    : w.status === 'declined' && w.refund ? ['💭', '你的願望這次沒有採用「' + w.text.slice(0, 30) + '」', (w.note ? '老師說：' + w.note + '。' : '') + '因為大家集氣成功，' + w.refund + ' 金幣許願金已經退還給你。']
     : w.status === 'expired' ? ['⌛', '你的願望集氣時間到了「' + w.text.slice(0, 30) + '」', '這次沒有實現，許願金不退。下週還可以再許一個願望喔！']
     : w.status === 'public' ? ['⭐', '你的願望公開了！「' + w.text.slice(0, 30) + '」', '全班都看得到，大家可以幫你集氣。' + (w.note ? '老師說：' + w.note : '')]
     : ['💭', '你的願望這次沒有採用「' + w.text.slice(0, 30) + '」', w.note ? '老師說：' + w.note : '下週還可以再許一個願望喔！']) });
@@ -1681,13 +1683,13 @@ $('shopFlag').addEventListener('click', async e => {
   }
 });
 /* 🌠 許願池：寫字或畫圖＋說明，每人每週 1 個；老師審核後公開給全班集氣 */
-const WISH_ST = { pending: '⏳ 老師審核中', public: '🌟 已公開，大家在集氣', done: '🎉 實現了！', declined: '💤 這次沒有採用', expired: '⌛ 集氣時間到，這次沒有實現' };
+const WISH_ST = { pending: '⏳ 老師審核中', public: '🌟 已公開，大家在集氣', done: '🎉 實現了！', declined: '💤 這次沒有採用', expired: '⌛ 集氣時間到，這次沒有實現', goal: '🎯 集氣成功，製作中' };
 let wDraw = false, wHas = false;
 async function renderWish(){
   $('shopWish').innerHTML = '<p class="small">讀取中…</p>';
   try{
     const r = await api('wishes', cred);
-    const rule = `<p class="small">📜 <b>許願池規則</b>：每人每週可以許 1 個願望，許願要先付 <b>${r.fee} 金幣許願金</b>。老師公開後，大家有 <b>${r.days} 天</b>可以集氣，時間到還沒實現就算失敗；失敗或沒有採用，許願金都不退。願望實現時，許願金會扣抵價錢，差額自動扣，商品直接放進你的衣櫃（金幣不夠的話，存夠了會自動買）。集氣每人每週 1 次，不能幫自己的願望集氣。</p>`;
+    const rule = `<p class="small">📜 <b>許願池規則</b>：每人每週可以許 1 個願望，許願要先付 <b>${r.fee} 金幣許願金</b>。老師公開後，大家有 <b>${r.days} 天</b>可以集氣，集氣夠多就有機會實現；時間到還沒實現就算失敗，許願金不退。願望實現時，許願金會扣抵價錢，差額自動扣，商品直接放進你的衣櫃（金幣不夠的話，存夠了會自動買）。集氣每人每週 1 次，不能幫自己的願望集氣。</p>`;
     const form = rule + (r.canWish && r.coins < r.fee ? `<p class="small">🌠 許願要先付 ${r.fee} 金幣許願金，你現在有 ${r.coins} 金幣，再去島上賺一點吧！</p>` : r.canWish ? `<p class="small">想要什麼新造型？寫下來，也可以畫圖說明。老師看過會公開給全班，大家可以集氣！</p>
       <textarea id="wText" maxlength="50" rows="2" style="width:100%" placeholder="例如：想要太空貓的頭盔"></textarea>
       <canvas id="wCan" class="wcan" width="240" height="240"></canvas>
@@ -1695,8 +1697,8 @@ async function renderWish(){
       <div class="row"><button class="btn soft small" id="bWClear" type="button">清掉圖</button> <button class="btn small" id="bWish" type="button">🌠 付 ${r.fee} 金幣許願</button></div><p class="small" id="wMsg"></p>`
       : '<p class="small">🌠 這週已經許過願了，下週一再來！</p>');
     $('shopWish').innerHTML = form
-      + '<h3>🌟 大家的願望</h3>' + (r.pub.length ? r.pub.map(w => `<div class="fa wish"><b>${esc(w.text)}</b>${w.image ? `<img src="${w.image}" alt="願望的圖" loading="lazy">` : ''}<div class="row small">${w.status === 'done' ? '🎉 實現了！' : w.own ? '' : w.voted && !w.votedNow ? '⭐ 你集氣過了' : `<button class="btn soft small" data-vote="${w.id}" ${r.votedWeek && !w.votedNow ? 'disabled' : ''}>${w.votedNow ? '⭐ 已集氣（再按收回）' : '☆ 我也想要'}</button>`} ⭐ ${w.votes}${w.own ? '　（你的願望）' : ''}${w.left != null ? '　⌛ 還剩 ' + w.left + ' 天' : ''}</div></div>`).join('') : '<p class="small">還沒有公開的願望。</p>')
-      + '<h3>🗂️ 我的願望</h3>' + (r.mine.length ? r.mine.map(w => `<div class="fa wish"><span class="st">${WISH_ST[w.status] || ''}</span><p>${esc(w.text)}</p>${w.image ? `<img src="${w.image}" alt="我的圖" loading="lazy">` : ''}${w.note ? `<p>👩‍🏫 ${esc(w.note)}</p>` : ''}${w.left != null ? `<p class="small">⌛ 集氣還剩 ${w.left} 天</p>` : ''}${w.owe ? `<p class="small">💰 「${esc(w.item)}」還要 ${w.owe} 金幣，存夠了下次登入會自動買給你。</p>` : ''}${w.fee ? `<p class="small">許願金 ${w.fee} 金幣</p>` : ''}</div>`).join('') : '<p class="small">還沒有許過願。</p>');
+      + '<h3>🌟 大家的願望</h3>' + (r.pub.length ? r.pub.map(w => `<div class="fa wish"><b>${esc(w.text)}</b>${w.image ? `<img src="${w.image}" alt="願望的圖" loading="lazy">` : ''}<div class="row small">${w.status === 'done' ? '🎉 實現了！' : w.status === 'goal' ? '🎯 集氣成功，製作中' : w.own ? '' : w.voted && !w.votedNow ? '⭐ 你集氣過了' : `<button class="btn soft small" data-vote="${w.id}" ${r.votedWeek && !w.votedNow ? 'disabled' : ''}>${w.votedNow ? '⭐ 已集氣（再按收回）' : '☆ 我也想要'}</button>`} ${w.own ? '　（你的願望）' : ''}</div></div>`).join('') : '<p class="small">還沒有公開的願望。</p>')
+      + '<h3>🗂️ 我的願望</h3>' + (r.mine.length ? r.mine.map(w => `<div class="fa wish"><span class="st">${WISH_ST[w.status] || ''}</span><p>${esc(w.text)}</p>${w.image ? `<img src="${w.image}" alt="我的圖" loading="lazy">` : ''}${w.note ? `<p>👩‍🏫 ${esc(w.note)}</p>` : ''}${w.owe ? `<p class="small">💰 「${esc(w.item)}」還要 ${w.owe} 金幣，存夠了下次登入會自動買給你。</p>` : ''}${w.fee ? `<p class="small">許願金 ${w.fee} 金幣</p>` : ''}</div>`).join('') : '<p class="small">還沒有許過願。</p>');
     wHas = false;
     const cv = $('wCan');
     if (cv){

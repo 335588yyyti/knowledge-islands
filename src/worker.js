@@ -870,11 +870,11 @@ API.studentLogin = async (ctx, cred) => {
   [st.askNews, st.flag] = await Promise.all([askNews(ctx, cls, s), flagState(ctx, cls, s)]);
   const [corr, wish, coinAdj] = await Promise.all([
     ctx.all('SELECT * FROM corrections WHERE day <= ? AND id > ? ORDER BY id LIMIT 30', shopDay(ctx), s.corr_seen || 0),
-    ctx.all('SELECT id, text, status, note, item, paid, fee FROM wishes WHERE class_code = ? AND seat = ? AND seen = 0 ORDER BY id LIMIT 10', cls.code, s.seat),
+    ctx.all('SELECT id, text, status, note, item, paid, fee, votes FROM wishes WHERE class_code = ? AND seat = ? AND seen = 0 ORDER BY id LIMIT 10', cls.code, s.seat),
     ctx.all('SELECT amount, reason FROM coin_log WHERE class_code = ? AND seat = ? AND seen = 0 ORDER BY id LIMIT 10', cls.code, s.seat)
   ]);
   st.askNews.corr = corr.map(corrOut);
-  st.askNews.wish = wish.map(w => ({ id: w.id, text: w.text, status: w.status, note: w.note, item: SHOP[w.item] ? SHOP[w.item].name : '', paid: !!w.paid, owe: SHOP[w.item] ? Math.max(0, SHOP[w.item].price - (w.fee || 0)) : 0 })); st.askNews.coin = coinAdj;
+  st.askNews.wish = wish.map(w => ({ id: w.id, text: w.text, status: w.status, note: w.note, item: SHOP[w.item] ? SHOP[w.item].name : '', paid: !!w.paid, refund: w.status === 'declined' && w.votes >= WISH_GOAL ? w.fee || 0 : 0, owe: SHOP[w.item] ? Math.max(0, SHOP[w.item].price - (w.fee || 0)) : 0 })); st.askNews.coin = coinAdj;
   const nb = await awardBadges(ctx, cls, s, st, {});
   if (nb.length) st.badges = st.badges.concat(nb.map(b => b.id));
   return st;
@@ -1462,7 +1462,9 @@ async function reviewFlag(ctx, id, ok, note) {
 const monday = () => { const d = new Date(today() + 'T00:00:00Z'); return new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10); };
 /* 新規則：許願要先付許願金 WISH_FEE；公開後 WISH_DAYS 天還沒實現就算失敗（許願金不退）；
  * 實現時許願金扣抵，差額自動扣、商品直接放進衣櫃（金幣不夠就等存夠了再自動買）；集氣一人一週一次，不能幫自己集氣 */
-const WISH_FEE = 20, WISH_DAYS = 14;
+/* 集氣在 WISH_DAYS 天內滿 WISH_GOAL 個：變成 goal「集氣成功，製作中」，不會過期；Claude 做好商品標實現了。
+ * goal 的願望老師不採用時，許願金退還。學生端不顯示集氣數和剩幾天（只有後台看得到） */
+const WISH_FEE = 20, WISH_DAYS = 14, WISH_GOAL = 8;
 const wishLeft = w => w.status === 'public' && w.public_day ? Math.max(0, WISH_DAYS - Math.round((Date.parse(today() + 'T00:00:00Z') - Date.parse(w.public_day + 'T00:00:00Z')) / 864e5)) : null;
 const wishOut = (w, mine) => Object.assign({ id: w.id, ts: w.ts, week: mine ? w.week : '', text: w.text, image: w.image ? '/img/' + w.image : '', status: w.status, note: mine ? w.note : '', votes: w.votes, left: wishLeft(w) },
   mine ? { fee: w.fee || 0, item: w.item && SHOP[w.item] ? SHOP[w.item].name : '', owe: w.status === 'done' && !w.paid && SHOP[w.item] ? Math.max(0, SHOP[w.item].price - (w.fee || 0)) : 0 } : {});
@@ -1515,11 +1517,13 @@ API.wishes = async (ctx, cred) => {
   await expireWishes(ctx);
   const [mine, pub, voted] = await Promise.all([
     ctx.all('SELECT * FROM wishes WHERE class_code = ? AND seat = ? ORDER BY id DESC LIMIT 10', cls.code, s.seat),
-    ctx.all("SELECT * FROM wishes WHERE class_code = ? AND status IN ('public', 'done') ORDER BY status = 'done', votes DESC, id DESC LIMIT 40", cls.code),
+    ctx.all("SELECT * FROM wishes WHERE class_code = ? AND status IN ('public', 'goal', 'done') ORDER BY status = 'done', status = 'goal', id DESC LIMIT 40", cls.code),
     ctx.all('SELECT wish_id, week FROM wish_votes WHERE class_code = ? AND seat = ?', cls.code, s.seat)
   ]);
   const v = new Set(voted.map(r => r.wish_id)), wk = monday(), thisWeek = voted.find(r => r.week === wk);
-  return { mine: mine.map(w => wishOut(w, true)), pub: pub.map(w => Object.assign(wishOut(w), { voted: v.has(w.id), votedNow: !!thisWeek && thisWeek.wish_id === w.id, own: w.seat === s.seat })),
+  // 學生端不給集氣數和剩幾天
+  const hide = o => Object.assign(o, { votes: undefined, left: undefined });
+  return { mine: mine.map(w => hide(wishOut(w, true))), pub: pub.map(w => hide(Object.assign(wishOut(w), { voted: v.has(w.id), votedNow: !!thisWeek && thisWeek.wish_id === w.id, own: w.seat === s.seat }))),
     canWish: !mine.some(w => w.week === wk), votedWeek: !!thisWeek, fee: WISH_FEE, days: WISH_DAYS, coins: s.coins };
 };
 API.voteWish = async (ctx, cred, id) => {
@@ -1534,7 +1538,9 @@ API.voteWish = async (ctx, cred, id) => {
   if (!had && await ctx.first('SELECT wish_id FROM wish_votes WHERE class_code = ? AND seat = ? AND week = ?', cls.code, s.seat, wk)) fail('這週已經集氣過了，下週一再來！（想換的話，先收回這週的集氣）');
   await ctx.db.batch(had
     ? [ctx.stmt('DELETE FROM wish_votes WHERE wish_id = ? AND class_code = ? AND seat = ?', id, cls.code, s.seat), ctx.stmt('UPDATE wishes SET votes = MAX(0, votes - 1) WHERE id = ?', id)]
-    : [ctx.stmt('INSERT INTO wish_votes (wish_id, class_code, seat, week) VALUES (?,?,?,?)', id, cls.code, s.seat, wk), ctx.stmt('UPDATE wishes SET votes = votes + 1 WHERE id = ?', id)]);
+    : [ctx.stmt('INSERT INTO wish_votes (wish_id, class_code, seat, week) VALUES (?,?,?,?)', id, cls.code, s.seat, wk), ctx.stmt('UPDATE wishes SET votes = votes + 1 WHERE id = ?', id),
+      // 集氣滿 WISH_GOAL 個：集氣成功，製作中（許願的同學收到通知）
+      ctx.stmt("UPDATE wishes SET status = 'goal', seen = 0 WHERE id = ? AND status = 'public' AND votes >= ?", id, WISH_GOAL)]);
   return !had;
 };
 API.tWishes = async (ctx, pw, code) => {
@@ -1562,9 +1568,17 @@ API.xSetWish = async (ctx, id, status, note, item) => {
 async function setWish(ctx, id, status, note, item) {
   id = Math.floor(num(id));
   const it = status === 'done' && item && SHOP[item] ? item : '';
-  const r = await ctx.run("UPDATE wishes SET status = ?, note = ?, seen = 0, public_day = CASE WHEN ? = 'public' AND public_day = '' THEN ? ELSE public_day END, item = ?, paid = ? WHERE id = ? AND status NOT IN ('done', 'declined', 'expired')",
-    status, str(note, 100), status, today(), it, it ? 0 : 1, id);
-  if (!r.meta.changes) fail((await ctx.first('SELECT id FROM wishes WHERE id = ?', id)) ? '這個願望已經結案，不能再改。' : '找不到這個願望。');
+  const before = await ctx.first('SELECT * FROM wishes WHERE id = ?', id);
+  if (!before) fail('找不到這個願望。');
+  if (['done', 'declined', 'expired'].includes(before.status)) fail('這個願望已經結案，不能再改。');
+  if (status === 'public' && before.status === 'goal') fail('這個願望已經集氣成功，請按「實現了」或「不採用」。');
+  const r = await ctx.run("UPDATE wishes SET status = ?, note = ?, seen = 0, public_day = CASE WHEN ? = 'public' AND public_day = '' THEN ? ELSE public_day END, item = ?, paid = ? WHERE id = ? AND status = ?",
+    status, str(note, 100), status, today(), it, it ? 0 : 1, id, before.status);
+  if (!r.meta.changes) fail('這個願望剛剛被改過了，請重新整理。');
+  // 集氣成功的願望不採用：許願金退還（老師看得到紀錄，學生從願望通知知道）
+  if (status === 'declined' && before.status === 'goal' && before.fee > 0) await ctx.batch([
+    ctx.stmt('UPDATE students SET coins = coins + ? WHERE class_code = ? AND seat = ?', before.fee, before.class_code, before.seat),
+    ctx.stmt('INSERT INTO coin_log (ts, class_code, seat, amount, reason, seen) VALUES (?,?,?,?,?,1)', stampNow(), before.class_code, before.seat, before.fee, '退還許願金')]);
   // 實現了：許願的同學拿到「願望成真」徽章（當下直接發，不另外檢查）；有指定商品就自動買（金幣不夠就等存夠）
   if (status === 'done') {
     await ctx.run("INSERT OR IGNORE INTO badges (class_code, seat, badge, day) SELECT class_code, seat, 'wish1', ? FROM wishes WHERE id = ?", today(), id);
@@ -1576,7 +1590,7 @@ async function setWish(ctx, id, status, note, item) {
 API.xWishes = async ctx => {
   checkImport(ctx);
   await expireWishes(ctx);
-  const rows = await ctx.all("SELECT * FROM wishes WHERE status IN ('pending', 'public') ORDER BY votes DESC, id DESC LIMIT 60");
+  const rows = await ctx.all("SELECT * FROM wishes WHERE status IN ('pending', 'public', 'goal') ORDER BY status = 'goal' DESC, votes DESC, id DESC LIMIT 60");
   return rows.map(w => ({ id: w.id, class: w.class_code, text: w.text, image: w.image ? '/img/' + w.image : '', status: w.status, votes: w.votes, left: wishLeft(w) }));
 };
 
