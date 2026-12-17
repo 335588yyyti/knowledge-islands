@@ -285,7 +285,18 @@ const DROP_OF = {};
 Object.keys(DROPS).forEach(d => DROPS[d].items.forEach(id => { DROP_OF[id] = d; }));
 /* 預告下架：商品 id → 下架日（那天早上 8 點起買不到，已經買的照樣能穿）。衣櫃會標「⏳ 即將下架」，之後有機會再復刻（把這裡的那一行刪掉就重新上架）。
  * 要挑哪些下架，先用 xItemStats 看全班擁有人數 */
-const RETIRE = {};
+const RETIRE = {
+  // 12/17 老師選的：全班沒人買的 9 樣，賣到 12/31（海上船長套裝也跟著下架）
+  coat_pirate: '2027-01-01',
+  bottom_pirate: '2027-01-01',
+  hair_twin: '2027-01-01',
+  doll_strawberry: '2027-01-01',
+  sp_pig: '2027-01-01',
+  bg_reef: '2027-01-01',
+  hair_bob: '2027-01-01',
+  bottom_flower: '2027-01-01',
+  sticker_rainbow: '2027-01-01',
+};
 Object.entries(RETIRE).forEach(([id, d]) => { if (SHOP[id]) Object.assign(SHOP[id], { until: d, retire: true }); });
 const KEEP4 = new Set(['eye_brown', 'cheek_rose']);
 const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);

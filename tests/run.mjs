@@ -1199,6 +1199,7 @@ try {
     assert.equal(shop.hat_xmas.until, '2027-01-01'); assert.equal(shop.acc_guitar.name, '許願商品：紅色電吉他'); assert.equal(shop.sp_trex.name, '許願商品：霸王龍'); assert.equal(shop.coat_vjacket.price, 100); assert.equal(shop.sp_roach.name, '許願商品：蟑螂');
     assert.ok(shop.hair_goldcurl && shop.hair_goldcurl.soon === '2026-11-30', '其他髮型之後每週上架（下週的先預告）');
     assert.ok(!shop.hair_twin, '再之後的還看不到');
+    assert.ok(shop.bg_reef.retire && shop.bg_reef.until === '2027-01-01', '預告下架的商品標出下架日');
     assert.match((await call('buyItem', c, 'hair_goldcurl')).err || '', /上架|沒有/);
     let r = (await call('buyItem', c, 'hair_redcurl')).ok;
     assert.equal(r.outfit.hair, 'hair_redcurl');
