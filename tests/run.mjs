@@ -1263,6 +1263,12 @@ try {
     await gp.click('#shopGift [data-gift="mid"]');
     await gp.waitForFunction(() => document.querySelector('#giftMsg').textContent.includes('拿到'));
     assert.match(await gp.textContent('#giftMsg'), /打開中禮包[\s\S]*原價[\s\S]*合計價值/);
+    // 許願池畫圖：可以調筆刷粗細、自己調顏色
+    await gp.click('#shopTabs [data-st="shopWish"]'); await gp.waitForSelector('#wSize');
+    await gp.click('#wSize [data-ws="14"]');
+    assert.equal(await gp.evaluate(() => document.querySelector('#wCan').getContext('2d').lineWidth), 14);
+    await gp.locator('#wColor').evaluate(el => { el.value = '#123456'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    assert.equal(await gp.evaluate(() => document.querySelector('#wCan').getContext('2d').strokeStyle), '#123456');
     // 還原：不要佔掉後面測試的特價限買次數
     execSync(`npx wrangler d1 execute DB --local --persist-to ${dir} --command "UPDATE students SET sale_buys = 0 WHERE class_code = 'DEMO' AND seat = 3"`, { stdio: 'ignore' });
   });

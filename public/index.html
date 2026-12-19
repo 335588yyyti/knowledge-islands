@@ -243,6 +243,8 @@ label{display:block;font-weight:800;margin-bottom:6px}
 .saves{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.saves .sv{border:3px solid #f1e3c8;background:#fffaf0;border-radius:18px;padding:8px;text-align:center;display:grid;gap:6px}.saves .sv svg{width:90px;height:auto;margin:0 auto}
 .fgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;width:min(260px,100%);aspect-ratio:1;touch-action:none;border:3px solid #8a5a3c;border-radius:6px;background:#8a5a3c}.fgrid i{display:block;border-radius:2px}
 .fpal{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.fpal button{width:28px;height:28px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #e3dfee}.fpal button.on{box-shadow:0 0 0 3px #4a4566}
+.wpick{position:relative;width:28px;height:28px;border-radius:50%;display:inline-grid;place-items:center;font-size:16px;background:conic-gradient(#e84a5f,#ffd66b,#3fae7a,#4f7fb8,#b79cf0,#e84a5f);box-shadow:0 0 0 2px #e3dfee;cursor:pointer}.wpick.on{box-shadow:0 0 0 3px #4a4566}.wpick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
+.wsize{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px;font-size:14px;font-weight:700}.wsize .chip{display:inline-flex;align-items:center;gap:6px;border:2px solid #f1e3c8;padding:4px 12px;cursor:pointer;box-shadow:none}.wsize .chip.on{background:var(--butter);border-color:var(--butter)}.wsize i{display:inline-block;border-radius:50%;background:#2e2a40}
 .wcan{width:min(240px,100%);aspect-ratio:1;background:#fff;border:3px solid #f1e3c8;border-radius:14px;touch-action:none}.wish img{max-width:160px;border-radius:10px;display:block;margin-top:6px}
 #news .nhint{text-align:center;color:var(--muted);font-weight:700;margin:0}
 .bpop .bbig{font-size:64px;text-align:center;line-height:1.1}.bpop .bbig.off{filter:grayscale(1);opacity:.4}
@@ -1127,11 +1129,14 @@ function shrinkShot(file){
 
 /* ---------- 這次更新了什麼（每個學生看完一次就不再跳出） ---------- */
 const NEWS = {
-  ver: 'retire-2026-12-17',
+  ver: 'brush-2026-12-19',
   // 版本順序：看過舊版本的同學，只看之後新加的段落（since）；沒標 since 的是第一版
-  order: ['launch-2026-11-26', 'wish-hair-2026-11-26', 'keys-2026-12-01', 'wish-xmas-2026-12-06', 'isle-2026-12-11', 'trex-2026-12-13', 'gift-2026-12-15', 'retire-2026-12-17'],
+  order: ['launch-2026-11-26', 'wish-hair-2026-11-26', 'keys-2026-12-01', 'wish-xmas-2026-12-06', 'isle-2026-12-11', 'trex-2026-12-13', 'gift-2026-12-15', 'retire-2026-12-17', 'brush-2026-12-19'],
   // 每一段：標題、項目（圖示、標題、說明）；brief 的段落每項只顯示一行
-  sections: [{ since: 'retire-2026-12-17', title: '⏳ 9 樣商品 12/31 下架！', items: [
+  sections: [{ since: 'brush-2026-12-19', title: '🎨 許願池畫圖更好用了', items: [
+    ['🖌️', '筆刷可以調粗細', '畫圖下面可以選「細、中、粗」，細的可以在衣服上寫小字。'],
+    ['🎨', '自己調顏色', '顏色最後面的彩色圓圈，點下去就能像小畫家一樣自己調顏色。謝謝同學提出的好點子！']
+  ] }, { since: 'retire-2026-12-17', title: '⏳ 9 樣商品 12/31 下架！', items: [
     ['⏳', '只賣到 12/31', '船長外套、條紋水手褲（海上船長套裝）、黑色雙馬尾、咖啡色短鮑伯頭、草莓裝、小豬、珊瑚礁、碎花裙、彩虹貼紙。1/1 早上 8 點起就買不到了，已經買的照樣能穿。'],
     ['🔍', '怎麼找', '衣櫃上方按「⏳ 即將下架」就能看到。以後也許會復刻，但不知道什麼時候喔！']
   ] }, { since: 'gift-2026-12-15', title: '🎁 聖誕禮包、徽章限定商品、許願池新規則', items: [
@@ -1696,7 +1701,8 @@ async function renderWish(){
     const form = rule + (r.canWish && r.coins < r.fee ? `<p class="small">🌠 許願要先付 ${r.fee} 金幣許願金，你現在有 ${r.coins} 金幣，再去島上賺一點吧！</p>` : r.canWish ? `<p class="small">想要什麼新造型？寫下來，也可以畫圖說明。老師看過會公開給全班，大家可以集氣！</p>
       <textarea id="wText" maxlength="50" rows="2" style="width:100%" placeholder="例如：想要太空貓的頭盔"></textarea>
       <canvas id="wCan" class="wcan" width="240" height="240"></canvas>
-      <div class="fpal" id="wPal">${['#2e2a40', '#e84a5f', '#ffb37a', '#ffd66b', '#3fae7a', '#4f7fb8', '#b79cf0', '#7a5c50', '#ffffff'].map((c, i) => `<button type="button" data-wc="${c}" class="${i ? '' : 'on'}" style="background:${c}${c === '#ffffff' ? ';border:2px solid #c9c6d6' : ''}" aria-label="${c === '#ffffff' ? '白色（也可以當橡皮擦）' : '顏色 ' + (i + 1)}" title="${c === '#ffffff' ? '白色（也可以當橡皮擦）' : ''}"></button>`).join('')}</div>
+      <div class="fpal" id="wPal">${['#2e2a40', '#e84a5f', '#ffb37a', '#ffd66b', '#3fae7a', '#4f7fb8', '#b79cf0', '#7a5c50', '#ffffff'].map((c, i) => `<button type="button" data-wc="${c}" class="${i ? '' : 'on'}" style="background:${c}${c === '#ffffff' ? ';border:2px solid #c9c6d6' : ''}" aria-label="${c === '#ffffff' ? '白色（也可以當橡皮擦）' : '顏色 ' + (i + 1)}" title="${c === '#ffffff' ? '白色（也可以當橡皮擦）' : ''}"></button>`).join('')}<label class="wpick" title="自己調顏色">🎨<input type="color" id="wColor" value="#ff8fa3" aria-label="自己調顏色"></label></div>
+      <div class="wsize" id="wSize" role="group" aria-label="筆刷粗細">筆刷：${[[2, '細'], [6, '中'], [14, '粗']].map(([w, t]) => `<button type="button" data-ws="${w}" class="chip${w === 6 ? ' on' : ''}"><i style="width:${w}px;height:${w}px"></i>${t}</button>`).join('')}</div>
       <div class="row"><button class="btn soft small" id="bWClear" type="button">清掉圖</button> <button class="btn small" id="bWish" type="button">🌠 付 ${r.fee} 金幣許願</button></div><p class="small" id="wMsg"></p>`
       : '<p class="small">🌠 這週已經許過願了，下週一再來！</p>');
     $('shopWish').innerHTML = form
@@ -1713,9 +1719,17 @@ async function renderWish(){
     }
   }catch(err){ $('shopWish').innerHTML = `<p class="small">${esc(err.message)}</p>`; }
 }
+$('shopWish').addEventListener('input', e => {
+  if (e.target.id !== 'wColor') return;
+  $('wCan').getContext('2d').strokeStyle = e.target.value;
+  document.querySelectorAll('#wPal [data-wc]').forEach(b => b.classList.remove('on'));
+  e.target.closest('.wpick').classList.add('on');
+});
 $('shopWish').addEventListener('click', async e => {
   const c = e.target.closest('[data-wc]'), v = e.target.closest('[data-vote]');
-  if (c){ $('wCan').getContext('2d').strokeStyle = c.dataset.wc; document.querySelectorAll('#wPal [data-wc]').forEach(b => b.classList.toggle('on', b === c)); return; }
+  if (c){ $('wCan').getContext('2d').strokeStyle = c.dataset.wc; document.querySelectorAll('#wPal [data-wc]').forEach(b => b.classList.toggle('on', b === c)); $('wPal').querySelector('.wpick').classList.remove('on'); return; }
+  const sz = e.target.closest('[data-ws]');
+  if (sz){ $('wCan').getContext('2d').lineWidth = Number(sz.dataset.ws); document.querySelectorAll('#wSize [data-ws]').forEach(b => b.classList.toggle('on', b === sz)); return; }
   if (e.target.closest('#bWClear')){ const g = $('wCan').getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 240, 240); wHas = false; return; }
   if (v){ try{ await api('voteWish', cred, Number(v.dataset.vote)); renderWish(); }catch(err){ alert(err.message); } return; }
   if (e.target.closest('#bWish')){
