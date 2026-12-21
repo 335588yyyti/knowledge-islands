@@ -1005,6 +1005,15 @@ try {
     await call('tSaveSettings', PW, { focusSubjects: ['自然'], focusStamp: false });
     const g = (await call('tGetSettings', PW)).ok;
     assert.deepEqual(g.focusSubjects, ['自然']); assert.equal(g.focusStamp, false);
+    // 常見問答、航海手冊的主力島說明跟著設定
+    const fq = await page('/?c=DEMO');
+    await fq.fill('#iSeat', String(seat)); await fq.fill('#iPin', '7777'); await fq.click('#bLogin'); await fq.waitForSelector('#vMap:not(.hidden)');
+    for (let i = 0; i < 4 && await fq.$('#news'); i++) { await closeNews(fq); await fq.waitForTimeout(300); }
+    await fq.click('#bFaq'); await fq.waitForSelector('#vFaq:not(.hidden)');
+    const ft = await fq.textContent('#faqList');
+    assert.match(ft, /現在是自然/); assert.ok(!ft.includes('國語島和數學島是主力島'));
+    assert.match(ft, /每天第一次在任何一座島過關/, '印章不限主力島');
+    await fq.close();
     await call('tSaveSettings', PW, { focusSubjects: ['國語', '數學'], focusStamp: true });
   });
   await step('系統設定與修改密碼', async () => {

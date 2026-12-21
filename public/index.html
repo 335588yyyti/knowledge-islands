@@ -432,8 +432,8 @@ label{display:block;font-weight:800;margin-bottom:6px}
       <table class="gtable">
         <tr><td>🪙 金幣</td><td>每答對 1 題得 1 枚。</td></tr>
         <tr><td>⭐ 星星</td><td>一回合答對 7 成以上就「過關」，得 1 顆星星（每次過關都有，不像印章一天只有一個；<b>一天最多 5 顆</b>，超過照樣過關、有金幣，只是不加星星）。星星<b>不會被花掉</b>，累積到 10、50、100、300、500 顆可以拿<b>星星徽章</b>，還能解鎖衣櫃的<b>星星特別款</b>。</td></tr>
-        <tr><td>🔴 今日印章</td><td>每天<b>第一次在主力島（國語、數學）過關</b>會蓋 1 個印章，可以跟老師換加點。國語、數學的素養島和單課練習也算；在其他島過關不會蓋章。</td></tr>
-        <tr><td>⭐ 主力島</td><td>國語、數學島答對 1 題得 <b>1.5 枚</b>金幣，國語、數學的素養島 <b>2 枚</b>。<b>🎯 每日任務</b>：國語、數學各過關 1 回合，多拿 5 枚金幣，累積 3、10、30 天有「國數雙修」徽章。</td></tr>
+        <tr><td>🔴 今日印章</td><td id="gStamp">每天第一次在主力島過關會蓋 1 個印章，可以跟老師換加點。</td></tr>
+        <tr><td>⭐ 主力島</td><td id="gFocus">老師設定的主力島，答對金幣比較多。</td></tr>
         <tr><td>🔥 連續天數</td><td>每天都拿到印章，天數就會一直往上加。</td></tr>
       </table>
 
@@ -1048,14 +1048,14 @@ const FAQ = [
   ['🛍️ 衣櫃', '「造型存檔」怎麼用？', '在衣櫃的「💾 造型存檔」先解鎖存檔格（第 1 格 50、第 2 格 150、第 3 格 300 金幣，要照順序），把現在的搭配存起來，之後按「換上」一鍵換裝。', '存檔 造型存檔 一鍵 換裝 存起來'],
   ['🛍️ 衣櫃', '「我的旗子」要怎麼畫？', '在衣櫃的「🚩 我的旗子」用 8×8 的格子塗色，按「送審」。老師審核通過才會扣 50 金幣、旗子才會出現；沒通過不扣錢，可以重畫。', '旗子 畫 審核 送審'],
   ['🛍️ 衣櫃', '「許願池」是什麼？', '想要什麼新造型，可以在衣櫃的「🌠 許願池」寫下來，或畫圖加說明，每人每週 1 個願望。老師看過會公開給全班，大家可以按「☆ 我也想要」集氣。願望實現了會馬上上架，你下次登入會收到通知。', '許願 願望 想要 新造型 設計'],
-  ['🛍️ 衣櫃', '「自訂顏色」怎麼用？', '買了「自訂顏色」以後，在衣櫃的「顏色」點它，用旁邊的調色盤選顏色，再按「套用這個顏色」，想換幾次都可以。', '自訂 顏色 調色盤'],
+  ['🛍️ 衣櫃', '「自訂顏色」怎麼用？', '買了「自訂顏色」以後，在衣櫃的「顏色」點它，用旁邊的調色盤選顏色，再按「套用這個顏色」，想換幾次都可以。', '自訂 顏色 調色盤', 'custom'],
   ['🛍️ 衣櫃', '黑影的「？？？神秘角色」是什麼？', '那是隱藏新品，上架那天早上 8 點才會揭曉長什麼樣子。它們很貴、條件也很嚴格，要努力存喔！', '神秘 黑影 陰影 隱藏 ？？？'],
   ['⭐ 星星金幣', '為什麼過關了卻沒加星星？', '星星一天最多 5 顆。同一天過關超過 5 回合，照樣過關、照樣拿金幣，只是不再加星星。每天練一點最好！', '星星 沒加星 沒有星 過關'],
   ['⭐ 星星金幣', '金幣怎麼來？「金幣」和「累積金幣」差在哪？', '每答對 1 題得 1 枚金幣。金幣餘額可以在衣櫃花掉；累積金幣只會增加、不會變少，老師換加點看的是累積金幣，所以買東西不會讓你少加點。', '金幣 錢 累積 餘額 加點 怎麼賺'],
   ['⭐ 星星金幣', '為什麼這回合的金幣比較少？', '老師設定考試範圍以後，不在考試範圍裡的題目（例如上次考過的單元）金幣會打折。選單元時有寫「考試範圍外」的就是。多練考試範圍的單元，金幣比較多；段考衝刺島在考前兩週還有加成！', '金幣 比較少 打折 考試範圍 期中 期末 範圍外'],
   ['⭐ 星星金幣', '為什麼金幣變少了？', '在衣櫃買東西會花金幣。另外，亂提問的話，老師可能會扣金幣。', '變少 扣 少了 不見了'],
-  ['⭐ 星星金幣', '印章怎麼拿？為什麼今天沒有印章？', '每天第一次在主力島（國語、數學，含這兩科的素養島和單課練習）過關，會蓋 1 個印章，同一天只有 1 個。在其他島過關照樣有金幣和星星，但不會蓋章。連續每天都有印章，連續天數就會增加。', '印章 蓋章 連續 天數 沒有印章'],
-  ['⭐ 星星金幣', '什麼是主力島？每日任務是什麼？', '國語島和數學島是主力島：答對 1 題得 1.5 枚金幣，國語、數學的素養島答對 1 題得 2 枚！今日印章也只在主力島拿得到。每日任務是國語、數學各過關 1 回合，完成多拿 5 枚金幣，累積天數有「國數雙修」徽章。', '主力島 主力 每日任務 任務 國數 1.5 加成 雙修'],
+  ['⭐ 星星金幣', '印章怎麼拿？為什麼今天沒有印章？', () => stampText(), '印章 蓋章 連續 天數 沒有印章'],
+  ['⭐ 星星金幣', '什麼是主力島？每日任務是什麼？', () => focusText(), '主力島 主力 每日任務 任務 國數 1.5 加成 雙修'],
   ['🌳 精熟', '都答對了，為什麼還是「發芽」？', '「記住」要在兩個不同的日子都答對，而且最近一次是答對。今天答對的題目，要隔天以後再答對一次才算記住。詳細請看航海手冊第 5 站。', '發芽 精熟 答對了 等級 長葉 茁壯 記住 升級'],
   ['🌳 精熟', '精熟以後答錯，會掉級嗎？', '不會！精熟過就一直是精熟，只會提醒你還有幾題要再答對。', '掉級 降級 答錯 退步'],
   ['🌳 精熟', '錯題礁的題目怎麼才會不見？', '在錯題礁或各科島把那一題重新答對，就會從錯題礁移除。', '錯題 錯題礁 移除'],
@@ -1078,12 +1078,32 @@ function faqMatch(text, max){
   return list.map((f, i) => ({ i, n: f[3].split(' ').filter(k => k && t.includes(k.toLowerCase())).length + (t.includes(f[1].slice(0, 4)) ? 1 : 0) }))
     .filter(x => x.n > 0).sort((a, b) => b.n - a.n).slice(0, max || 3).map(x => list[x.i]);
 }
-/** 依日期篩掉不適用的問答：sale 只在特價結束前、after 只在特價結束後 */
+/** 依日期篩掉不適用的問答：sale 只在特價結束前、after 只在特價結束後；custom 只在「自訂顏色」上架以後 */
 function faqNow(){
   const f = state && state.shopInfo, saleOn = !f || f.beforeLaunch || f.inLaunch;
-  return FAQ.filter(x => !x[4] || (x[4] === 'sale' ? saleOn : !saleOn));
+  const cc = state && state.shop && state.shop.color_custom, customOn = !!(cc && !cc.soon);
+  return FAQ.filter(x => !x[4] || (x[4] === 'custom' ? customOn : x[4] === 'sale' ? saleOn : !saleOn));
 }
-const faqItem = f => `<details><summary>${esc(f[1])}</summary><p>${esc(f[2])}</p></details>`;
+const faqItem = f => `<details><summary>${esc(f[1])}</summary><p>${esc(typeof f[2] === 'function' ? f[2]() : f[2])}</p></details>`;
+/** 主力島、印章的說明：跟著老師的系統設定（主力科目、印章只算主力島、段考衝刺島） */
+function focusWords(){
+  const fo = (state && state.focus) || { subjects: ['國語', '數學'], stamp: true };
+  const subs = fo.subjects || [];
+  return { F: subs.join('、'), n: subs.length, stamp: fo.stamp !== false, exam: !!(state && state.exam && fo.examTask && subs.length),
+    rate: fo.rate || 1.5, lit: fo.litRate || 2, bonus: fo.bonus || 5 };
+}
+function stampText(){
+  const w = focusWords();
+  if (!w.stamp || !w.n) return '每天第一次在任何一座島過關，會蓋 1 個印章，同一天只有 1 個。連續每天都有印章，連續天數就會增加。';
+  return '每天第一次在主力島（現在是' + w.F + '，含' + (w.n > 1 ? '這幾科' : '這一科') + '的素養島和單課練習' + (w.exam ? '；有段考時，段考衝刺島也算' : '') + '）過關，會蓋 1 個印章，同一天只有 1 個。在其他島過關照樣有金幣和星星，但不會蓋章。連續每天都有印章，連續天數就會增加。';
+}
+function focusText(){
+  const w = focusWords();
+  if (!w.n) return '老師現在沒有設定主力島，每一座島的金幣都一樣。';
+  return '主力島是老師設定的，地圖上標「⭐ 主力島」的就是，現在是' + w.F + '：答對 1 題得 ' + w.rate + ' 枚金幣，' + w.F + '的素養島答對 1 題得 ' + w.lit + ' 枚！'
+    + (w.exam ? '有段考時，段考衝刺島也是 ' + w.rate + ' 枚。' : '') + (w.stamp ? '今日印章也只在主力島拿得到。' : '')
+    + '每日任務是' + w.F + (w.exam ? '和段考衝刺島' : '') + (w.n > 1 || w.exam ? '各' : '') + '過關 1 回合，完成多拿 ' + w.bonus + ' 枚金幣，累積天數有「國數雙修」徽章。';
+}
 function renderFaq(){
   const q = $('faqQ').value.trim();
   const list = q ? faqMatch(q, 8) : faqNow();
@@ -2038,7 +2058,7 @@ $('aboutLink').addEventListener('click', async e => {
 $('bAboutBack').addEventListener('click', () => show(state ? 'vMap' : 'vLogin'));
 
 /* ---------- 航海手冊 ---------- */
-function openGuide(){ $('gMascot').innerHTML = mascot('cheer'); show('vGuide'); }
+function openGuide(){ $('gMascot').innerHTML = mascot('cheer'); $('gStamp').textContent = stampText() + '印章可以跟老師換加點。'; $('gFocus').textContent = focusText(); show('vGuide'); }
 function closeGuide(){ if (state){ renderMap(); show('vMap'); } else show('vLogin'); }
 $('bGuide1').addEventListener('click', openGuide);
 $('bGuide2').addEventListener('click', openGuide);
