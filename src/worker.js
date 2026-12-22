@@ -1057,7 +1057,9 @@ API.submitRound = async (ctx, cred, island, responses, meta) => {
   const stmts = [], missed = new Set(), seen = new Set();
   const before = await history(ctx, cls.code, s.seat, s.total);
   const taughtPool = await poolFor(ctx, jsonp(cls.units, []));
-  const reviewUnits = new Set(unitLevels(taughtPool, before).filter(u => u.review).map(u => u.key));
+  // 已經精熟過的單元（「該複習了」要先套用精熟紀錄才算得出來）
+  const had = new Set((await ctx.all('SELECT unit_key FROM mastery WHERE class_code = ? AND seat = ?', cls.code, s.seat)).map(r => r.unit_key));
+  const reviewUnits = new Set(finishLevels(unitLevels(taughtPool, before), had).filter(u => u.review).map(u => u.key));
   const wrongBefore = taughtPool.filter(q => before[q.id] && !before[q.id].last).length;
   const longAgo = new Date(Date.now() + 8 * 3600e3 - 21 * 864e5).toISOString().slice(0, 10);
   const gotOk = {};
@@ -1149,8 +1151,7 @@ API.submitRound = async (ctx, cred, island, responses, meta) => {
   });
   hcachePut(cls.code + '|' + s.seat, s.total, before);  // 交卷後的版本（total 已經加上這回合）
   const st = await state(ctx, cls, s);
-  // 新精熟的單元：記錄下來（徽章與加點用），每個單元只記第一次
-  const had = new Set((await ctx.all('SELECT unit_key FROM mastery WHERE class_code = ? AND seat = ?', cls.code, s.seat)).map(r => r.unit_key));
+  // 新精熟的單元：記錄下來（徽章與加點用），每個單元只記第一次（had 是交卷前讀的精熟紀錄）
   const newly = st.units.filter(u => u.rawLevel === MASTER && !had.has(u.key));
   if (newly.length) await ctx.batch(newly.map(u => ctx.stmt('INSERT OR IGNORE INTO mastery (class_code, seat, unit_key, day) VALUES (?,?,?,?)', cls.code, s.seat, u.key, day)));
   // 一步一腳印：新精熟的單元裡，曾經有答錯過的題目

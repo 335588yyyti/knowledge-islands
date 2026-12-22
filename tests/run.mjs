@@ -1016,6 +1016,22 @@ try {
     await fq.close();
     await call('tSaveSettings', PW, { focusSubjects: ['國語', '數學'], focusStamp: true });
   });
+  await step('溫故知新：精熟過、超過 21 天沒練的單元，回去答對就拿到徽章', async () => {
+    await call('tAddStudents', PW, 'DEMO', 1);
+    const seat = Math.max(...(await call('tDashboard', PW, 'DEMO')).ok.students.filter(x => !x.isTest).map(x => x.seat));
+    const c = { code: 'DEMO', seat, pin: '8888' };
+    await call('studentLogin', c);
+    const qs = (await call('getRound', c, '英文')).ok;
+    const q0 = qs.find(q => !q.passage) || qs[0];
+    // 這個單元：已經精熟，題目都記住了，但最後一次練習是很久以前
+    execSync(`npx wrangler d1 execute DB --local --persist-to ${dir} --command "INSERT OR REPLACE INTO progress (class_code, seat, qid, last_ok, right_days, last_right_day, last_day) SELECT 'DEMO', ${seat}, id, 1, 2, '2026-01-01', '2026-01-01' FROM questions WHERE unit_key = (SELECT unit_key FROM questions WHERE id = '${q0.id}') AND passage = ''; INSERT OR IGNORE INTO mastery (class_code, seat, unit_key, day) SELECT 'DEMO', ${seat}, unit_key, '2026-01-01' FROM questions WHERE id = '${q0.id}'; UPDATE students SET total = total + 1 WHERE class_code = 'DEMO' AND seat = ${seat}"`, { stdio: 'ignore' });
+    const st = (await call('studentLogin', c)).ok;
+    assert.ok(st.units.some(u => u.review), '地圖上顯示「該複習了」');
+    assert.ok(!st.badges.includes('review'));
+    const right = q => q.type === '選擇' ? q.options['ABCD'.indexOf(q.answer)] : String(q.answer).split('|')[0];
+    const r = (await call('submitRound', c, '英文', [{ id: q0.id, answer: right(q0) }])).ok;
+    assert.ok(r.state.badges.includes('review') || (await call('studentLogin', c)).ok.badges.includes('review'), '回去複習答對：拿到溫故知新');
+  });
   await step('系統設定與修改密碼', async () => {
     await t.click('[data-tab="tClass"]'); await t.waitForFunction(() => document.querySelector('#sRound').value !== '');
     await t.fill('#sCoin', '10'); await t.click('#bSaveSet'); await toastHas(t, '設定已儲存');
