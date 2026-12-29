@@ -244,6 +244,8 @@ const SHOP = {
   /* 「願望成真」徽章限定款 */
   pet_wishstar: { slot: 'pet', name: '許願流星', price: 150, need: 'wish1' },
   hat_wishclip: { slot: 'hat', name: '許願星星髮夾', price: 80, need: 'wish1' },
+  /* 🎒 寒假任務（2027 寒假）：拿到「寒假勇士」才能買 */
+  doll_sheep: { slot: 'doll', name: '新春小羊裝', price: 100, need: 'winter1' },
   /* 老師頒發的徽章限定款：need 寫「名:徽章名稱」（照老師在後台取的名字找）；寫成陣列表示「其中一個就可以」
    * 小掃把：「我很乾淨」或「乾淨整潔」都能買；肥皂泡泡精靈：只有「乾淨整潔」能買 */
   acc_broom: { slot: 'acc', name: '小掃把', price: 60, need: ['名:我很乾淨', '名:乾淨整潔'] },
@@ -402,11 +404,44 @@ const FOCUS_RATE = 1.5, FOCUS_LIT_RATE = 2, FOCUS_BONUS = 5;
 /* 考試範圍為主：老師設定考試（名稱、日期、範圍）時，範圍外的題目金幣乘上 outside_rate（預設 0.5，老師可以改）；
  * 印章、每日任務、精熟照算。有設定考試時，段考衝刺島的題目至少有主力島的金幣加成，也算主力島（印章、每日任務）。 */
 const OUTSIDE_RATE = 0.5;  // 主力科目的素養題（有情境的題組）2 倍
-async function focusConf(ctx) {
+async function focusConf(ctx, raw) {
   const set = await ctx.settings();
   const subj = jsonp(set.focus_subjects, null);
   const out = set.outside_rate === undefined || set.outside_rate === '' ? OUTSIDE_RATE : Math.min(1, Math.max(0, num(set.outside_rate)));
-  return { subjects: Array.isArray(subj) ? subj.filter(x => SUBJECTS.includes(x)) : ['國語', '數學'], stamp: set.focus_stamp !== '0', outside: out };
+  const fc = { subjects: Array.isArray(subj) ? subj.filter(x => SUBJECTS.includes(x)) : ['國語', '數學'], stamp: set.focus_stamp !== '0', outside: out };
+  // 寒假任務期間：主力島自動換成寒假任務的科目，寒假結束自動回到老師原本的設定（raw：老師後台看原本的設定）
+  const w = winterConf(set);
+  if (!raw && w && winterPhase(w) === 'on') fc.subjects = w.subjects.slice();
+  return fc;
+}
+
+/* ---------- 🎒 寒假任務 ----------
+ * 老師在後台設定日期與目標（存在 settings.winter）。只算寒假期間：拿到今日印章的天數（stamp_days）、
+ * 錯題礁剩幾題（現在）、指定科目「新精熟」的單元數（mastery.day）。過年（rest 之後）不用做，但做了也算。
+ * 挑戰：基本任務完成，再加三項選 need 項：一科全部精熟、素養島過關 lit 回合（winter_lit）、延伸冒險 links 個（link_done.day）。
+ * 達成時自動發「寒假勇士」「寒假英雄」徽章和金幣（只在寒假期間發）。寒假期間主力島自動換成 subjects。 */
+const WINTER_DEFAULT = { start: '2027-01-21', end: '2027-02-10', rest: '2027-02-05', stamps: 10, wrong: 10, master: 2, subjects: ['國語', '數學'], lit: 5, links: 3, need: 2, reward1: 50, reward2: 100 };
+function winterConf(set) {
+  const w = jsonp(set.winter, null);
+  if (!w || !w.on || !w.start || !w.end) return null;
+  return Object.assign({}, WINTER_DEFAULT, w);
+}
+const winterPhase = w => { const t = today(); return t < w.start ? 'before' : t <= w.end ? 'on' : 'after'; };
+/** 地圖上顯示任務看板的期間：開始前一週預告，結束後三天看結果 */
+const winterShown = w => { const t = today(); return t >= addDays(w.start, -7) && t <= addDays(w.end, 3); };
+/** 一位學生的寒假任務進度。hadRows：mastery 的 unit_key 與 day；unitKeys：每科這班教過的單元（不含素養題組） */
+function winterCalc(w, s, hadRows, unitKeys, wrong, links) {
+  const inR = d => d >= w.start && d <= w.end;
+  const stamps = new Set(jsonp(s.stamp_days, []).filter(inR)).size;
+  const master = {}; w.subjects.forEach(sj => { master[sj] = hadRows.filter(r => inR(r.day) && r.unit_key.split('｜')[2] === sj).length; });
+  const hadSet = new Set(hadRows.map(r => r.unit_key));
+  const full = w.subjects.filter(sj => { const ks = unitKeys[sj] || []; return ks.length >= 2 && ks.every(k => hadSet.has(k)); });
+  const lit = s.winter_lit || 0;
+  const basic = stamps >= w.stamps && wrong <= w.wrong && w.subjects.every(sj => master[sj] >= w.master);
+  const chDone = [full.length > 0, lit >= w.lit, links >= w.links].filter(Boolean).length;
+  return { today: today(), start: w.start, end: w.end, rest: w.rest, phase: winterPhase(w), subjects: w.subjects, reward1: w.reward1, reward2: w.reward2,
+    need: { stamps: w.stamps, wrong: w.wrong, master: w.master, lit: w.lit, links: w.links, ch: w.need },
+    stamps, wrong, master, full, lit, links, chDone, basic, hero: basic && chDone >= w.need };
 }
 /** 這座島是哪一科的主力島（不是就回傳空字串） */
 function focusOf(island, subjects) {
@@ -505,7 +540,9 @@ const BADGES = [
   { id: 'detective3', series: 'detective', tier: 2, group: 'AI 素養', icon: '🔍', name: '細心查證員', desc: '被老師確認的回報累積 3 次' },
   { id: 'bughunt1', series: 'bughunt', tier: 1, group: 'AI 素養', icon: '🛠️', name: '系統偵探', desc: '提問時找到網站真的有問題，被老師確認' },
   { id: 'bughunt3', series: 'bughunt', tier: 2, group: 'AI 素養', icon: '🧰', name: '除錯小幫手', desc: '找到網站的問題，被老師確認累積 3 次' },
-  { id: 'wish1', group: 'AI 素養', icon: '🌠', name: '願望成真', desc: '在衣櫃許願池許的願望，被老師實現了' }
+  { id: 'wish1', group: 'AI 素養', icon: '🌠', name: '願望成真', desc: '在衣櫃許願池許的願望，被老師實現了' },
+  { id: 'winter1', group: '寒假', icon: '🎒', name: '寒假勇士', desc: '寒假期間完成寒假任務的基本任務（印章天數、錯題礁、國語數學新精熟），還送金幣' },
+  { id: 'winter2', group: '寒假', icon: '🏆', name: '寒假英雄', desc: '寒假期間完成基本任務，再完成挑戰任務（三選二），還送金幣' }
 ];
 const BADGE_MAP = Object.fromEntries(BADGES.map(b => [b.id, b]));
 
@@ -803,7 +840,8 @@ async function state(ctx, cls, s) {
   const set = await ctx.settings();
   const sortOf = {}; (await unitCatalog(ctx)).forEach(u => sortOf[u.key] = u.sort);
   const practice = {}; pool.forEach(q => { if (!q.passage) practice[q.unit_key] = (practice[q.unit_key] || 0) + 1; });
-  const had = new Set((await ctx.all('SELECT unit_key FROM mastery WHERE class_code = ? AND seat = ?', cls.code, s.seat)).map(r => r.unit_key));
+  const hadRows = await ctx.all('SELECT unit_key, day FROM mastery WHERE class_code = ? AND seat = ?', cls.code, s.seat);
+  const had = new Set(hadRows.map(r => r.unit_key));
   const units = finishLevels(unitLevels(pool, hist), had).map(u => ({ key: u.key, subject: u.subject, unit: u.unit, level: u.level, rawLevel: u.rawLevel, review: u.review, total: u.total, remembered: u.remembered, right: u.right, once: u.once, wrong: u.tried - u.right, practice: practice[u.key] || 0,
     needMaster: u.needMaster, needNext: u.needNext, again: u.again }))
     .sort((a, b) => SUBJECTS.indexOf(a.subject) - SUBJECTS.indexOf(b.subject) || (sortOf[a.key] ?? 1e6) - (sortOf[b.key] ?? 1e6) || a.unit.localeCompare(b.unit, 'zh-Hant'));
@@ -816,6 +854,14 @@ async function state(ctx, cls, s) {
   const brows = await ctx.all('SELECT badge, note, day FROM badges WHERE class_code = ? AND seat = ?', cls.code, s.seat);
   const badges = brows.map(r => r.badge);
   const custom = await customBadges(ctx);
+  // 🎒 寒假任務（只在看板顯示期間才多讀延伸冒險的紀錄）
+  const wc = winterConf(set);
+  let winter = null;
+  if (wc && winterShown(wc)) {
+    const lk = (await ctx.first('SELECT COUNT(*) AS n FROM link_done WHERE class_code = ? AND seat = ? AND day >= ? AND day <= ?', cls.code, s.seat, wc.start, wc.end)).n;
+    const unitKeys = {}; units.forEach(u => (unitKeys[u.subject] = unitKeys[u.subject] || []).push(u.key));
+    winter = winterCalc(wc, s, hadRows, unitKeys, wrong, lk);
+  }
   const badgeNotes = {};
   const badgeDays = {};
   brows.forEach(r => { if (r.note) badgeNotes[r.badge] = r.note; badgeDays[r.badge] = r.day; });
@@ -826,7 +872,7 @@ async function state(ctx, cls, s) {
     coins: s.coins, earned: s.earned, stars: s.stars, stamps: s.stamps,
     streak: liveStreak(s), todayDone: s.last_day === today(), starToday: s.star_day === today() ? s.star_today : 0, starMax: STAR_DAILY_MAX, newsSeen: s.news_seen || '',
     islands, literacy, wrong, exam: ex, perRound: num(set.per_round) || 10, passRatio: num(set.pass_ratio) || 0.7,
-    owned: owned(s), outfit: outfit(s), shop: shopView(ctx, owned(s), !!s.is_test, custom), sets: setsView(ctx, !!s.is_test), shopInfo: shopInfo(ctx), isTest: !!s.is_test, focus: Object.assign(await focusConf(ctx), { done: focusToday(s), bonus: FOCUS_BONUS, rate: FOCUS_RATE, litRate: FOCUS_LIT_RATE, examTask: !!ex, days: s.focus_days || 0 }), customColor: s.custom_color || '', saves: { slots: s.save_slots || 0, list: jsonp(s.saved, []), prices: SAVE_PRICES },  saleLeft: (q => q.active ? q.left : null)(saleQuota(ctx, s)), saleLimit: SALE_LIMIT, gift: giftView(ctx, s)
+    owned: owned(s), outfit: outfit(s), shop: shopView(ctx, owned(s), !!s.is_test, custom), sets: setsView(ctx, !!s.is_test), shopInfo: shopInfo(ctx), isTest: !!s.is_test, focus: Object.assign(await focusConf(ctx), { done: focusToday(s), bonus: FOCUS_BONUS, rate: FOCUS_RATE, litRate: FOCUS_LIT_RATE, examTask: !!ex, days: s.focus_days || 0 }), customColor: s.custom_color || '', saves: { slots: s.save_slots || 0, list: jsonp(s.saved, []), prices: SAVE_PRICES },  saleLeft: (q => q.active ? q.left : null)(saleQuota(ctx, s)), saleLimit: SALE_LIMIT, gift: giftView(ctx, s), winter
   };
 }
 
@@ -929,7 +975,9 @@ async function awardBadges(ctx, cls, s, st, ev) {
     explorer5: explored >= 5, explorer15: explored >= 10,
     detective1: detective >= 1, detective3: detective >= 3, bughunt1: (s.bugs || 0) >= 1, bughunt3: (s.bugs || 0) >= 3,
     comeback: !!ev.comeback, review: !!ev.review, perfect: !!ev.perfect, exam: !!ev.exam,
-    climb: !!ev.climb, clearwrong: !!ev.clearwrong, concept: !!ev.concept, groupall: !!ev.groupall, lighthouse: !!ev.lighthouse
+    climb: !!ev.climb, clearwrong: !!ev.clearwrong, concept: !!ev.concept, groupall: !!ev.groupall, lighthouse: !!ev.lighthouse,
+    // 寒假任務：只在寒假期間發
+    winter1: !!st.winter && st.winter.phase === 'on' && st.winter.basic, winter2: !!st.winter && st.winter.phase === 'on' && st.winter.hero
   };
   // 島主三階：見習（精熟 2 個）→ 小島主（4 個）→ 島主（開放的單元全部精熟，至少開放 4 個）
   CORE5.forEach(sj => { const us = subj(sj), m = us.filter(u => u.level === MASTER).length;
@@ -939,6 +987,13 @@ async function awardBadges(ctx, cls, s, st, ev) {
   Object.assign(cond, { trip1: tripM >= 1, trip2: tripM >= 2, trip3: trip.length >= 3 && tripM === trip.length });
   const fresh = BADGES.filter(b => cond[b.id] && !have.has(b.id));
   if (fresh.length) await ctx.batch(fresh.map(b => ctx.stmt('INSERT OR IGNORE INTO badges (class_code, seat, badge, day) VALUES (?,?,?,?)', cls.code, s.seat, b.id, today())));
+  // 寒假任務的獎勵金幣（不算進累積賺到；老師看得到紀錄，學生從徽章通知知道）
+  const wBonus = fresh.reduce((a, b) => a + (b.id === 'winter1' ? st.winter.reward1 : b.id === 'winter2' ? st.winter.reward2 : 0), 0);
+  if (wBonus) {
+    await ctx.batch([ctx.stmt('UPDATE students SET coins = coins + ? WHERE class_code = ? AND seat = ?', wBonus, cls.code, s.seat),
+      ctx.stmt('INSERT INTO coin_log (ts, class_code, seat, amount, reason, seen) VALUES (?,?,?,?,?,1)', stampNow(), cls.code, s.seat, wBonus, '寒假任務獎勵')]);
+    s.coins += wBonus; st.coins = s.coins;
+  }
   if (ev.prog) {
     // 進度（還沒拿到的徽章點開時顯示）：[目前, 需要, 單位]
     const P = {}, add = (ids, cur, unit) => ids.forEach(([id, need]) => { P[id] = [Math.min(cur, need), need, unit]; });
@@ -1104,6 +1159,9 @@ API.submitRound = async (ctx, cred, island, responses, meta) => {
   if (total) stmts.push(ctx.stmt('INSERT OR IGNORE INTO play_days (class_code, seat, day) VALUES (?,?,?)', cls.code, s.seat, day));
   if (!total) fail('沒有收到作答。');
   const passed = correct / total >= (num(set.pass_ratio) || 0.7);
+  // 🎒 寒假任務：寒假期間素養島過關幾回合
+  const wcf = winterConf(set);
+  if (passed && wcf && winterPhase(wcf) === 'on' && String(island).startsWith('素養')) { s.winter_lit = (s.winter_lit || 0) + 1; stmts.push(ctx.stmt('UPDATE students SET winter_lit = winter_lit + 1 WHERE class_code = ? AND seat = ?', cls.code, s.seat)); }
   let gotStamp = false;
   // 有設定考試時，段考衝刺島也算主力島：可以蓋印章，也是每日任務的一項
   const examTask = !!exNow && fc.subjects.length > 0;
@@ -1535,9 +1593,8 @@ API.wishes = async (ctx, cred) => {
     ctx.all('SELECT wish_id, week FROM wish_votes WHERE class_code = ? AND seat = ?', cls.code, s.seat)
   ]);
   const v = new Set(voted.map(r => r.wish_id)), wk = monday(), thisWeek = voted.find(r => r.week === wk);
-  // 學生端不給集氣數和剩幾天
-  const hide = o => Object.assign(o, { votes: undefined, left: undefined });
-  return { mine: mine.map(w => hide(wishOut(w, true))), pub: pub.map(w => hide(Object.assign(wishOut(w), { voted: v.has(w.id), votedNow: !!thisWeek && thisWeek.wish_id === w.id, own: w.seat === s.seat }))),
+  // 學生看得到集氣數和剩幾天（不告訴他們要幾個才會實現）
+  return { mine: mine.map(w => wishOut(w, true)), pub: pub.map(w => Object.assign(wishOut(w), { voted: v.has(w.id), votedNow: !!thisWeek && thisWeek.wish_id === w.id, own: w.seat === s.seat })),
     canWish: !mine.some(w => w.week === wk), votedWeek: !!thisWeek, fee: WISH_FEE, days: WISH_DAYS, coins: s.coins };
 };
 API.voteWish = async (ctx, cred, id) => {
@@ -2688,10 +2745,54 @@ API.leaderboard = async (ctx, cred) => {
 
 /* ---------- 設定與匯出 ---------- */
 
+/* 🎒 寒假任務：老師後台設定與全班統計 */
+API.tGetWinter = async (ctx, pw, code) => {
+  await checkPw(ctx, pw);
+  const cls = await findClass(ctx, code);
+  const set = await ctx.settings();
+  const saved = jsonp(set.winter, null), w = Object.assign({}, WINTER_DEFAULT, saved || {}, { on: !!(saved && saved.on) });
+  const [students, hadAll, lks, wrongRows, pool] = await Promise.all([
+    ctx.all('SELECT seat, nick, is_test, stamp_days, winter_lit FROM students WHERE class_code = ? ORDER BY seat', cls.code),
+    ctx.all('SELECT seat, unit_key, day FROM mastery WHERE class_code = ?', cls.code),
+    ctx.all('SELECT seat, COUNT(*) AS n FROM link_done WHERE class_code = ? AND day >= ? AND day <= ? GROUP BY seat', cls.code, w.start, w.end),
+    ctx.all('SELECT seat, qid FROM progress WHERE class_code = ? AND last_ok = 0', cls.code),
+    poolFor(ctx, jsonp(cls.units, []))
+  ]);
+  const inPool = new Set(pool.map(q => q.id)), unitKeys = {};
+  pool.forEach(q => { if (!q.passage) { const a = unitKeys[q.subject] = unitKeys[q.subject] || []; if (!a.includes(q.unit_key)) a.push(q.unit_key); } });
+  const wrongBy = {}; wrongRows.forEach(r => { if (inPool.has(r.qid)) wrongBy[r.seat] = (wrongBy[r.seat] || 0) + 1; });
+  const lkBy = {}; lks.forEach(r => { lkBy[r.seat] = r.n; });
+  const rows = students.map(st => {
+    const c = winterCalc(w, st, hadAll.filter(r => r.seat === st.seat), unitKeys, wrongBy[st.seat] || 0, lkBy[st.seat] || 0);
+    return { seat: st.seat, nick: st.nick || '', isTest: !!st.is_test, stamps: c.stamps, wrong: c.wrong, master: c.master, full: c.full, lit: c.lit, links: c.links, chDone: c.chDone, basic: c.basic, hero: c.hero };
+  });
+  return { conf: w, phase: winterPhase(w), rows };
+};
+API.tSaveWinter = async (ctx, pw, data) => {
+  await checkPw(ctx, pw);
+  data = data || {};
+  const day = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : '';
+  const int = (v, lo, hi, d) => { const n = Math.floor(num(v)); return Number.isFinite(n) && String(v) !== '' ? Math.min(hi, Math.max(lo, n)) : d; };
+  const old = jsonp((await ctx.settings()).winter, null) || {};
+  const w = { on: !!data.on, start: day(data.start), end: day(data.end), rest: day(data.rest),
+    stamps: int(data.stamps, 1, 60, 10), wrong: int(data.wrong, 0, 500, 10), master: int(data.master, 0, 20, 2),
+    subjects: (Array.isArray(data.subjects) ? data.subjects : WINTER_DEFAULT.subjects).filter(x => SUBJECTS.includes(x)),
+    lit: int(data.lit, 1, 50, 5), links: int(data.links, 1, 30, 3), need: int(data.need, 1, 3, 2), reward1: int(data.reward1, 0, 300, 50), reward2: int(data.reward2, 0, 500, 100) };
+  if (!w.start || !w.end || w.end < w.start) fail('請填好開始和結束的日期。');
+  if (w.rest && (w.rest < w.start || w.rest > w.end)) fail('過年開始的日期要在寒假期間內（不需要可以空白）。');
+  if (!w.subjects.length) fail('請至少選一科。');
+  const stmts = [ctx.stmt('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value', 'winter', JSON.stringify(w))];
+  // 換了新的寒假（開始日期不一樣）：素養島過關回合數重新算
+  if (old.start && old.start !== w.start) stmts.push(ctx.stmt('UPDATE students SET winter_lit = 0'));
+  await ctx.db.batch(stmts);
+  ctx._set = null;
+  return true;
+};
+
 API.tGetSettings = async (ctx, pw) => {
   await checkPw(ctx, pw);
   const s = await ctx.settings();
-  return { perRound: num(s.per_round) || 10, passRatio: num(s.pass_ratio) || 0.7, perStamp: num(s.per_stamp), coinsPerPoint: num(s.coins_per_point), perMastery: num(s.per_mastery), showLeaderboard: s.show_leaderboard !== '0', credit: s.credit || '', customPw: !!s.teacher_pw_hash, focusSubjects: (await focusConf(ctx)).subjects, focusStamp: s.focus_stamp !== '0', outsideRate: (await focusConf(ctx)).outside, subjects: SUBJECTS };
+  return { perRound: num(s.per_round) || 10, passRatio: num(s.pass_ratio) || 0.7, perStamp: num(s.per_stamp), coinsPerPoint: num(s.coins_per_point), perMastery: num(s.per_mastery), showLeaderboard: s.show_leaderboard !== '0', credit: s.credit || '', customPw: !!s.teacher_pw_hash, focusSubjects: (await focusConf(ctx, true)).subjects, winterFocus: (w => w && winterPhase(w) === 'on' ? w.subjects : null)(winterConf(s)), focusStamp: s.focus_stamp !== '0', outsideRate: (await focusConf(ctx)).outside, subjects: SUBJECTS };
 };
 
 API.tSaveSettings = async (ctx, pw, data) => {

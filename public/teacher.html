@@ -301,6 +301,20 @@ ol.hard{padding-left:20px;margin:0} ol.hard li{margin-bottom:8px;white-space:nor
     </section>
 
     <section id="tMastery" class="hidden">
+      <div class="panel" id="winterPanel">
+        <h2>🎒 寒假任務</h2>
+        <p class="muted small">學生地圖上會出現任務看板（開始前一週預告，結束後三天看結果），系統自動計算、自動發徽章和金幣，不用老師操作。寒假期間主力島自動換成下面勾的科目，寒假結束自動回到「系統設定」原本的主力島。只算寒假期間：拿到今日印章的天數、新精熟的單元、素養島過關回合、完成的延伸冒險；錯題礁看現在剩幾題。</p>
+        <details id="winterSet"><summary class="small">設定（日期、目標、獎勵）</summary>
+          <div class="row small" style="margin-top:8px"><label><input type="checkbox" id="wOn"> 開啟寒假任務</label></div>
+          <div class="row small"><label>開始 <input type="date" id="wStart"></label><label>結束 <input type="date" id="wEnd"></label><label>過年從 <input type="date" id="wRest"> 起不用做（可以空白）</label></div>
+          <div class="row small"><label>印章 <input type="number" id="wStamps" min="1" max="60" style="width:70px"> 天</label><label>錯題礁剩 <input type="number" id="wWrong" min="0" max="500" style="width:70px"> 題以下</label><label>每科新精熟 <input type="number" id="wMaster" min="0" max="20" style="width:70px"> 個單元</label></div>
+          <div class="row small">科目：<span id="wSubj"></span></div>
+          <div class="row small">挑戰（三選 <input type="number" id="wNeed" min="1" max="3" style="width:56px">）：一科全部精熟、素養島過關 <input type="number" id="wLit" min="1" max="50" style="width:64px"> 回合、延伸冒險 <input type="number" id="wLinks" min="1" max="30" style="width:64px"> 個</div>
+          <div class="row small"><label>🎒 寒假勇士送 <input type="number" id="wR1" min="0" max="300" style="width:70px"> 金幣</label><label>🏆 寒假英雄送 <input type="number" id="wR2" min="0" max="500" style="width:70px"> 金幣</label><button class="btn2 sm" id="bSaveWinter">儲存</button></div>
+        </details>
+        <p id="winterSum" style="margin:10px 0 6px"></p>
+        <div class="tbl"><table id="winterTbl"></table></div>
+      </div>
       <div class="panel hidden" id="tripPanel">
         <h2>🎒 畢旅準備</h2>
         <p class="muted small">戶外教育行前須知三回都精熟（每回 9 成題目在兩個不同的日子答對），就拿到「🎒 出發通行證」徽章。進度最少的排在最前面。</p>
@@ -391,6 +405,7 @@ ol.hard{padding-left:20px;margin:0} ol.hard li{margin-bottom:8px;white-space:nor
             <label class="small">每精熟 1 個單元換 <input id="sMastery" type="number" min="0" style="width:60px"> 點</label></div>
           <div class="row" style="margin-top:8px"><label class="small" style="flex:1 1 100%">版權署名（顯示在學生端「關於與版權」）<input id="sCredit" maxlength="80" placeholder="例如：○○國小 ○○○老師" style="width:100%;margin-top:4px"></label></div>
           <div class="row" style="margin-top:8px"><span class="small"><b>⭐ 主力島</b>（金幣 ×1.5、每日任務）：</span><span id="sFocus" class="row small"></span></div>
+          <p class="small muted hidden" id="sWinterFocus" style="margin:4px 0 0"></p>
           <div class="row"><label class="small">📚 考試範圍外的題目金幣 × <input id="sOutside" type="number" min="0" max="1" step="0.1" style="width:64px">（1 代表不打折；有設定考試時才有效）</label></div>
           <div class="row"><label class="small"><input type="checkbox" id="sFocusStamp"> 今日印章只在主力島過關才拿得到（含主力科目的素養島、單課練習）</label></div>
           <div class="row" style="margin-top:8px"><label class="small"><input type="checkbox" id="sRank"> 學生可以看「全班徽章排行榜」（只比徽章數，顯示暱稱或座號）</label></div>
@@ -432,7 +447,7 @@ ol.hard{padding-left:20px;margin:0} ol.hard li{margin-bottom:8px;white-space:nor
       </div>
       <div class="panel">
         <h2>🌠 衣櫃許願池 <span class="pill p-bad" id="wishCount">0</span></h2>
-        <p class="muted small">學生每週可以許 1 個願望（寫字或畫圖＋說明），許願要先付 20 金幣許願金。「公開」後全班匿名看得到、可以集氣，集氣每人每週 1 次、不能幫自己；14 天內集氣滿 8 個就變成「🎯 集氣成功，製作中」（不會過期，學生看不到集氣數和剩幾天），沒滿就自動算失敗、許願金不退。不採用時許願金也不退，只有「集氣成功」的願望不採用會退還許願金。Claude 做好許願商品、標「實現了」時，許願金會扣抵價錢、差額自動扣，商品直接放進許願同學的衣櫃（金幣不夠就等他存夠了自動買）。做好了按「實現了」；不採用可以寫原因，只有許願的同學看得到。按「實現了」或「不採用」就結案，移到最下面的「已結案」列表，之後不能再改。按下任何處理方式，許願的同學下次登入都會收到通知；按「實現了」時，他會拿到「🌠 願望成真」徽章（有這個徽章才能買許願流星、許願星星髮夾）。想請 Claude 依願望設計新造型，就在對話裡說「看許願池」；許願商品做好會立刻上架、全班跳更新通知，Claude 也會幫你標成「實現了」。</p>
+        <p class="muted small">學生每週可以許 1 個願望（寫字或畫圖＋說明），許願要先付 20 金幣許願金。「公開」後全班匿名看得到、可以集氣，集氣每人每週 1 次、不能幫自己；14 天內集氣滿 8 個就變成「🎯 集氣成功，製作中」（不會過期；學生看得到集氣數和剩幾天，但不知道要 8 個），沒滿就自動算失敗、許願金不退。不採用時許願金也不退，只有「集氣成功」的願望不採用會退還許願金。Claude 做好許願商品、標「實現了」時，許願金會扣抵價錢、差額自動扣，商品直接放進許願同學的衣櫃（金幣不夠就等他存夠了自動買）。做好了按「實現了」；不採用可以寫原因，只有許願的同學看得到。按「實現了」或「不採用」就結案，移到最下面的「已結案」列表，之後不能再改。按下任何處理方式，許願的同學下次登入都會收到通知；按「實現了」時，他會拿到「🌠 願望成真」徽章（有這個徽章才能買許願流星、許願星星髮夾）。想請 Claude 依願望設計新造型，就在對話裡說「看許願池」；許願商品做好會立刻上架、全班跳更新通知，Claude 也會幫你標成「實現了」。</p>
         <div id="wishList"></div>
         <div id="wishDone"></div>
       </div>
@@ -1522,7 +1537,7 @@ $('bExpQ').addEventListener('click', () => exportData('questions'));
 
 /* ---------- 系統設定 ---------- */
 async function loadSettings(){
-  try{ const s = await api('tGetSettings', PW); $('sRound').value = s.perRound; $('sPass').value = Math.round(s.passRatio * 100); $('sStamp').value = s.perStamp; $('sCoin').value = s.coinsPerPoint; $('sMastery').value = s.perMastery; $('sRank').checked = s.showLeaderboard; $('sCredit').value = s.credit || ''; $('sFocus').innerHTML = (s.subjects || []).map(x => `<label><input type="checkbox" data-focus="${esc(x)}"${s.focusSubjects.includes(x) ? ' checked' : ''}> ${esc(x)}</label>`).join(' '); $('sFocusStamp').checked = s.focusStamp; $('sOutside').value = s.outsideRate; }catch(e){}
+  try{ const s = await api('tGetSettings', PW); $('sWinterFocus').classList.toggle('hidden', !s.winterFocus); $('sWinterFocus').textContent = s.winterFocus ? '🎒 寒假任務期間，學生的主力島自動是「' + s.winterFocus.join('、') + '」，寒假結束後回到這裡勾的科目。' : ''; $('sRound').value = s.perRound; $('sPass').value = Math.round(s.passRatio * 100); $('sStamp').value = s.perStamp; $('sCoin').value = s.coinsPerPoint; $('sMastery').value = s.perMastery; $('sRank').checked = s.showLeaderboard; $('sCredit').value = s.credit || ''; $('sFocus').innerHTML = (s.subjects || []).map(x => `<label><input type="checkbox" data-focus="${esc(x)}"${s.focusSubjects.includes(x) ? ' checked' : ''}> ${esc(x)}</label>`).join(' '); $('sFocusStamp').checked = s.focusStamp; $('sOutside').value = s.outsideRate; }catch(e){}
 }
 $('bSaveSet').addEventListener('click', async () => {
   $('setErr').textContent = '';
@@ -1542,7 +1557,7 @@ $('bLogout').addEventListener('click', () => {
 });
 
 function switchTab(id){
-  if (id === 'tMastery' && CUR) loadMastery();
+  if (id === 'tMastery' && CUR){ loadMastery(); loadWinter(); }
   if (id === 'tBank') loadReports();
   if (id === 'tAsks' && CUR) loadAsks();
   if (id === 'tWishes' && CUR) loadWishes();
@@ -1551,6 +1566,33 @@ function switchTab(id){
   document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === id));
   ['tOverview','tUnits','tImport','tMastery','tBank','tAsks','tWishes','tClass','tGuide'].forEach(t => $(t).classList.toggle('hidden', t !== id));
 }
+/* ---------- 🎒 寒假任務 ---------- */
+let WINTER = null;
+async function loadWinter(){
+  let r; try{ r = await api('tGetWinter', PW, CUR.code); }catch(e){ $('winterSum').textContent = e.message; return; }
+  WINTER = r; const w = r.conf;
+  $('wOn').checked = !!w.on; $('wStart').value = w.start; $('wEnd').value = w.end; $('wRest').value = w.rest || '';
+  $('wStamps').value = w.stamps; $('wWrong').value = w.wrong; $('wMaster').value = w.master; $('wNeed').value = w.need; $('wLit').value = w.lit; $('wLinks').value = w.links; $('wR1').value = w.reward1; $('wR2').value = w.reward2;
+  $('wSubj').innerHTML = (DASH && DASH.subjects || ['國語', '數學', '自然', '社會', '英文']).map(sj => `<label style="margin-right:8px"><input type="checkbox" class="wSj" value="${esc(sj)}" ${w.subjects.includes(sj) ? 'checked' : ''}> ${esc(sj)}</label>`).join('');
+  const md = d => d ? Number(d.slice(5, 7)) + '/' + Number(d.slice(8)) : '';
+  const ph = { before: '還沒開始', on: '進行中', after: '已結束' }[r.phase];
+  const ss = r.rows.filter(x => !x.isTest);
+  $('winterSum').innerHTML = !w.on ? '寒假任務目前<b>沒有開啟</b>。' : `${md(w.start)}～${md(w.end)}（${ph}）　🎒 完成基本任務 <b>${ss.filter(x => x.basic).length} / ${ss.length}</b> 人　🏆 完成挑戰 <b>${ss.filter(x => x.hero).length}</b> 人`;
+  const ck = ok => ok ? '✅' : '';
+  const rows = r.rows.slice().sort((a, b) => (a.isTest - b.isTest) || (a.basic - b.basic) || (a.stamps - b.stamps) || (a.seat - b.seat));
+  $('winterTbl').innerHTML = '<thead><tr><th>座號</th><th>暱稱</th><th>印章（天）</th><th>錯題礁</th>' + w.subjects.map(sj => `<th>${esc(sj)}新精熟</th>`).join('') + '<th>🎒 基本</th><th>全科精熟</th><th>素養島</th><th>延伸冒險</th><th>🏆 挑戰</th></tr></thead><tbody>'
+    + rows.map(x => `<tr${x.isTest ? ' class="muted"' : ''}><td>${x.seat}</td><td>${esc(x.nick)}${x.isTest ? '（測試）' : ''}</td><td class="num">${x.stamps}/${w.stamps}</td><td class="num">${x.wrong}${x.wrong <= w.wrong ? ' ✅' : ''}</td>`
+      + w.subjects.map(sj => `<td class="num">${Math.min(x.master[sj] || 0, w.master)}/${w.master}</td>`).join('')
+      + `<td>${ck(x.basic)}</td><td>${x.full.length ? '✅ ' + x.full.map(esc).join('、') : ''}</td><td class="num">${Math.min(x.lit, w.lit)}/${w.lit}</td><td class="num">${Math.min(x.links, w.links)}/${w.links}</td><td>${ck(x.hero)}</td></tr>`).join('') + '</tbody>';
+}
+$('bSaveWinter').addEventListener('click', async () => {
+  const v = id => $(id).value;
+  try{
+    await api('tSaveWinter', PW, { on: $('wOn').checked, start: v('wStart'), end: v('wEnd'), rest: v('wRest'), stamps: v('wStamps'), wrong: v('wWrong'), master: v('wMaster'),
+      subjects: [...document.querySelectorAll('.wSj:checked')].map(c => c.value), need: v('wNeed'), lit: v('wLit'), links: v('wLinks'), reward1: v('wR1'), reward2: v('wR2') });
+    toast('寒假任務已儲存'); loadWinter();
+  }catch(e){ toast(e.message); }
+});
 document.querySelector('nav').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) switchTab(b.dataset.tab); });
 
 (async function(){

@@ -152,6 +152,8 @@ label{display:block;font-weight:800;margin-bottom:6px}
 .stampin{animation:stamp .6s cubic-bezier(.2,1.6,.4,1) both}
 @keyframes stamp{from{transform:scale(2.4) rotate(-30deg);opacity:0}to{transform:scale(1) rotate(-8deg);opacity:1}}
 /* 段考倒數 */
+.winter{background:linear-gradient(135deg,#fff4f0,#fffaf0);border:3px solid #ffb38a;border-radius:24px;padding:12px 18px;margin-bottom:16px}
+.winter h3{margin:0 0 6px;font-size:18px}.winter ul{list-style:none;margin:4px 0;padding:0}.winter li{margin:3px 0;font-weight:700}.winter li.ok{color:var(--ok,#2e8a57)}.winter .tip{margin:6px 0 0;font-weight:700}.winter .sub{margin:8px 0 2px;font-weight:800}
 .exam{display:flex;align-items:center;gap:14px;background:#fff;border-radius:24px;padding:12px 18px;margin-bottom:16px;border:3px dashed var(--peach)}
 .exam .cd{flex:none;text-align:center;background:var(--peach);color:#fff;border-radius:18px;padding:6px 12px;font-weight:800;line-height:1.15}
 .exam .cd b{display:block;font-size:30px}
@@ -352,6 +354,7 @@ label{display:block;font-weight:800;margin-bottom:6px}
       <div class="say"><div class="seal" id="todaySeal">今日</div><span id="todayText"></span></div></div>
     <div class="notice hidden" id="notice"></div>
     <div class="exam hidden" id="exam"></div>
+    <div class="winter hidden" id="winter"></div>
     <div class="map" id="map"></div>
     <div class="foot"><button class="btn soft small" id="bLogout">登出</button></div>
   </section>
@@ -925,6 +928,13 @@ const DOLLS = {
   doll_carrot: () => '<path d="M18 84 Q60 94 102 84 L92 112 Q60 130 28 112 Z" fill="#ff9a3c" stroke="#e07a1f" stroke-width="2" stroke-linejoin="round"/>' + [[30,96,10],[70,100,12],[44,108,9],[80,110,8],[56,118,8]].map(([x, y, w]) => `<path d="M${x} ${y} L${x + w} ${y}" stroke="#e07a1f" stroke-width="2" stroke-linecap="round"/>`).join('') + '<g fill="#4fbf7f" stroke="#3a9e64" stroke-width="1.5" stroke-linejoin="round"><path d="M34 86 L26 70 L40 82 Z"/><path d="M46 88 L44 68 L54 86 Z"/><path d="M60 89 L60 66 L66 88 Z"/><path d="M74 88 L78 68 L80 86 Z"/><path d="M86 86 L96 70 L92 84 Z"/></g>',
   doll_milk: () => '<path d="M20 82 L100 82 L102 120 Q60 126 18 120 Z" fill="#fff" stroke="#c9d6e6" stroke-width="2" stroke-linejoin="round"/><path d="M20 82 L100 82 L101 94 L19 94 Z" fill="#7cc2ff"/><path d="M20 82 L60 72 L100 82 Z" fill="#e8f3ff" stroke="#c9d6e6" stroke-width="2" stroke-linejoin="round"/><path d="M60 98 Q53 107 56 112 Q60 116 64 112 Q67 107 60 98 Z" fill="#7cc2ff"/><text x="60" y="122" font-size="7.5" font-weight="800" text-anchor="middle" fill="#4f7fb8">牛奶</text>' + [[32,104],[88,106],[28,116]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="5" ry="3.5" fill="#4a4566" opacity=".8"/>`).join(''),
   doll_melon: () => dollClip('<rect x="0" y="70" width="120" height="60" fill="#ff6b7a"/><path d="M0 110 Q60 122 120 110 L120 130 L0 130 Z" fill="#3fae5a"/><path d="M0 108 Q60 120 120 108" stroke="#e8ffe0" stroke-width="3" fill="none"/><path d="M0 114 Q60 126 120 114" stroke="#2e8a46" stroke-width="2" fill="none" stroke-dasharray="6 5"/>') + `<path d="${DOLL}" fill="none" stroke="#d94c5c" stroke-width="1.5"/>` + [[34,92],[48,98],[62,92],[76,98],[88,92],[40,104],[70,104]].map(([x, y]) => `<path d="M${x} ${y} Q${x - 2} ${y + 4} ${x} ${y + 5} Q${x + 2} ${y + 4} ${x} ${y} Z" fill="#2e2a40"/>`).join(''),
+  doll_sheep: () => `<path d="${GOWN}" fill="#d7263d" stroke="#a3192b" stroke-width="2" stroke-linejoin="round"/>`
+    + '<path d="M60 84 L60 124" stroke="#ffd66b" stroke-width="2"/>'
+    + [92, 101, 110].map(y => `<path d="M53 ${y} L67 ${y}" stroke="#ffd66b" stroke-width="2.4" stroke-linecap="round"/><circle cx="60" cy="${y}" r="2.2" fill="#ffd66b" stroke="#d9a52a" stroke-width=".8"/>`).join('')
+    + '<path d="M34 96 q4 -5 8 0 q4 5 8 0 M70 96 q4 -5 8 0 q4 5 8 0" stroke="#ffd66b" stroke-width="1.6" fill="none" stroke-linecap="round"/>'
+    + [16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 104].map((x, i) => `<circle cx="${x}" cy="${119 + (i % 2 ? 2 : 0) + (x < 26 || x > 94 ? -1 : 0)}" r="5.2" fill="#fff" stroke="#e3dfee" stroke-width="1"/>`).join('')
+    + '<path d="M44 78 Q60 88 76 78 L74 84 Q60 92 46 84 Z" fill="#fff" stroke="#e3dfee" stroke-width="1"/>'
+    + [[46, 81], [52, 85], [60, 87], [68, 85], [74, 81]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.4" fill="#fff" stroke="#e3dfee" stroke-width=".8"/>`).join(''),
   doll_bachelor: () => gown('<path d="M44 78 L60 98 L76 78" stroke="#fff" stroke-width="2.5" fill="none"/>'),
   doll_master: () => gown('<path d="M28 79 Q60 114 92 79 L84 78 Q60 102 36 78 Z" fill="#4f7fb8" stroke="#ffd66b" stroke-width="2" stroke-linejoin="round"/>'),
   doll_doctor: () => gown('<path d="M42 90 L48 90 L49 124 L43 124 Z M72 90 L78 90 L77 124 L71 124 Z" fill="#c8323f"/>' + [96, 102, 108].map(y => `<path d="M17 ${y} L25 ${y + 1} M103 ${y} L95 ${y + 1}" stroke="#c8323f" stroke-width="3" stroke-linecap="round"/>`).join('') + '<path d="M28 79 Q60 114 92 79 L84 78 Q60 102 36 78 Z" fill="#c8323f" stroke="#ffd66b" stroke-width="2.5" stroke-linejoin="round"/>')
@@ -1149,11 +1159,17 @@ function shrinkShot(file){
 
 /* ---------- 這次更新了什麼（每個學生看完一次就不再跳出） ---------- */
 const NEWS = {
-  ver: 'brush-2026-12-19',
+  ver: 'winter-2026-12-29',
   // 版本順序：看過舊版本的同學，只看之後新加的段落（since）；沒標 since 的是第一版
-  order: ['launch-2026-11-26', 'wish-hair-2026-11-26', 'keys-2026-12-01', 'wish-xmas-2026-12-06', 'isle-2026-12-11', 'trex-2026-12-13', 'gift-2026-12-15', 'retire-2026-12-17', 'brush-2026-12-19'],
+  order: ['launch-2026-11-26', 'wish-hair-2026-11-26', 'keys-2026-12-01', 'wish-xmas-2026-12-06', 'isle-2026-12-11', 'trex-2026-12-13', 'gift-2026-12-15', 'retire-2026-12-17', 'brush-2026-12-19', 'winter-2026-12-29'],
   // 每一段：標題、項目（圖示、標題、說明）；brief 的段落每項只顯示一行
-  sections: [{ since: 'brush-2026-12-19', title: '🎨 許願池畫圖更好用了', items: [
+  sections: [{ since: 'winter-2026-12-29', title: '🎒 寒假任務預告（1/21～2/10）', items: [
+    ['🎒', '基本任務', '寒假期間拿到 10 天今日印章、錯題礁剩 10 題以下、國語和數學各再精熟 2 個單元。完成拿「寒假勇士」徽章＋50 金幣！'],
+    ['🏆', '挑戰任務', '基本任務完成後，再做到三項裡的兩項：國語或數學一科全部精熟、素養島過關 5 回合、完成 3 個延伸冒險。完成拿「寒假英雄」徽章＋100 金幣！'],
+    ['🧧', '過年好好玩', '不用每天做，累積天數就好。過年（2/5 起）不用做，但之前沒做完的，過年也可以補。1/14 起地圖上會出現任務看板，隨時看得到進度。'],
+    ['🐑', '寒假限定：新春小羊裝', '拿到「寒假勇士」徽章就能在衣櫃買。'],
+    ['⭐', '許願池看得到集氣數了', '每個願望都會顯示目前幾個集氣、還剩幾天，快幫喜歡的願望集氣吧！']
+  ] }, { since: 'brush-2026-12-19', title: '🎨 許願池畫圖更好用了', items: [
     ['🖌️', '筆刷可以調粗細', '畫圖下面可以選「細、中、粗」，細的可以在衣服上寫小字。'],
     ['🎨', '自己調顏色', '顏色最後面的彩色圓圈，點下去就能像小畫家一樣自己調顏色。謝謝同學提出的好點子！']
   ] }, { since: 'retire-2026-12-17', title: '⏳ 9 樣商品 12/31 下架！', items: [
@@ -1288,6 +1304,31 @@ function showNews(force){
   });
 }
 
+/** 🎒 寒假任務看板：開始前一週預告、寒假期間顯示進度、結束後三天顯示結果 */
+function renderWinter(w){
+  const box = $('winter');
+  box.classList.toggle('hidden', !w);
+  if (!w) return;
+  const n = w.need, md2 = d => Number(d.slice(5, 7)) + '/' + Number(d.slice(8));
+  const li = (ok, t) => `<li class="${ok ? 'ok' : ''}">${ok ? '✅' : '⬜'} ${t}</li>`;
+  const left = Math.round((Date.parse(w.end + 'T00:00:00Z') - Date.parse(w.today + 'T00:00:00Z')) / 864e5) + 1;
+  const restEve = w.rest ? md2(new Date(Date.parse(w.rest + 'T00:00:00Z') - 864e5).toISOString().slice(0, 10)) : '';
+  const basicList = li(w.stamps >= n.stamps, `拿到今日印章 <b>${w.stamps}／${n.stamps}</b> 天`)
+    + li(w.wrong <= n.wrong, `錯題礁剩 <b>${w.wrong}</b> 題（目標 ${n.wrong} 題以下）`)
+    + w.subjects.map(sj => li(w.master[sj] >= n.master, `${esc(sj)}新精熟 <b>${Math.min(w.master[sj], n.master)}／${n.master}</b> 個單元`)).join('');
+  const chList = li(w.full.length > 0, `${w.subjects.map(esc).join('或')}其中一科全部精熟${w.full.length ? '（' + w.full.map(esc).join('、') + '）' : ''}`)
+    + li(w.lit >= n.lit, `素養島過關 <b>${Math.min(w.lit, n.lit)}／${n.lit}</b> 回合`)
+    + li(w.links >= n.links, `完成延伸冒險 <b>${Math.min(w.links, n.links)}／${n.links}</b> 個`);
+  const head = w.phase === 'before' ? `🎒 寒假任務 ${md2(w.start)} 開始！` : w.phase === 'on' ? `🎒 寒假任務（${md2(w.start)}～${md2(w.end)}，還剩 ${Math.max(1, left)} 天）` : '🎒 寒假任務結束了';
+  let tip = '';
+  if (w.phase === 'before') tip = `寒假期間（${md2(w.start)}～${md2(w.end)}）做到下面的目標，就能拿到徽章和金幣！不用每天做，${w.rest ? '過年（' + md2(w.rest) + ' 起）不用做，' : ''}累積天數就好。`;
+  else if (w.phase === 'on') tip = w.hero ? '🎉 寒假任務全部完成，你是寒假英雄！' : w.basic ? '🎉 基本任務完成了！想挑戰看看「寒假英雄」嗎？' : w.rest && w.today < w.rest ? `📅 建議 ${restEve} 前完成，就能好好過年！` : '🧧 過年期間也可以補做喔，加油！';
+  else tip = w.hero ? '🏆 你完成了全部任務，是寒假英雄！' : w.basic ? '🎒 你完成了基本任務，是寒假勇士！' : '這次沒有完成，開學再一起加油！';
+  box.innerHTML = `<h3>${head}</h3>`
+    + `<div class="sub">基本任務（完成拿 🎒寒假勇士＋${w.reward1} 金幣）</div><ul>${basicList}</ul>`
+    + `<div class="sub">挑戰任務（基本任務完成後，三選${['', '一', '二', '三'][n.ch] || n.ch}，拿 🏆寒假英雄＋${w.reward2} 金幣）</div><ul>${chList}</ul>`
+    + `<p class="tip">${tip}</p><p class="small" style="margin:4px 0 0">💬 寒假的提問，老師開學後統一回覆。🎁 拿到寒假勇士就能買「新春小羊裝」！</p>`;
+}
 function renderMap(){
   const s = state;
   $('whoName').textContent = (s.nick || (s.seat + ' 號')) + ' 的冒險日誌';
@@ -1301,6 +1342,7 @@ function renderMap(){
   $('badgeCount').textContent = (s.badges || []).length + '/' + (s.badgeList || []).length;
   const ex = s.exam;
   $('exam').classList.toggle('hidden', !ex);
+  renderWinter(s.winter);
   if (ex){
     const pct = ex.total ? Math.round(ex.mastered / ex.total * 100) : 0;
     $('exam').innerHTML = `<div class="cd">${ex.days ? '倒數<b>' + ex.days + '</b>天' : '<b>今天</b>考試'}</div>
@@ -1726,8 +1768,8 @@ async function renderWish(){
       <div class="row"><button class="btn soft small" id="bWClear" type="button">清掉圖</button> <button class="btn small" id="bWish" type="button">🌠 付 ${r.fee} 金幣許願</button></div><p class="small" id="wMsg"></p>`
       : '<p class="small">🌠 這週已經許過願了，下週一再來！</p>');
     $('shopWish').innerHTML = form
-      + '<h3>🌟 大家的願望</h3>' + (r.pub.length ? r.pub.map(w => `<div class="fa wish"><b>${esc(w.text)}</b>${w.image ? `<img src="${w.image}" alt="願望的圖" loading="lazy">` : ''}<div class="row small">${w.status === 'done' ? '🎉 實現了！' : w.status === 'goal' ? '🎯 集氣成功，製作中' : w.own ? '' : w.voted && !w.votedNow ? '⭐ 你集氣過了' : `<button class="btn soft small" data-vote="${w.id}" ${r.votedWeek && !w.votedNow ? 'disabled' : ''}>${w.votedNow ? '⭐ 已集氣（再按收回）' : '☆ 我也想要'}</button>`} ${w.own ? '　（你的願望）' : ''}</div></div>`).join('') : '<p class="small">還沒有公開的願望。</p>')
-      + '<h3>🗂️ 我的願望</h3>' + (r.mine.length ? r.mine.map(w => `<div class="fa wish"><span class="st">${WISH_ST[w.status] || ''}</span><p>${esc(w.text)}</p>${w.image ? `<img src="${w.image}" alt="我的圖" loading="lazy">` : ''}${w.note ? `<p>👩‍🏫 ${esc(w.note)}</p>` : ''}${w.owe ? `<p class="small">💰 「${esc(w.item)}」還要 ${w.owe} 金幣，存夠了下次登入會自動買給你。</p>` : ''}${w.fee ? `<p class="small">許願金 ${w.fee} 金幣</p>` : ''}</div>`).join('') : '<p class="small">還沒有許過願。</p>');
+      + '<h3>🌟 大家的願望</h3>' + (r.pub.length ? r.pub.map(w => `<div class="fa wish"><b>${esc(w.text)}</b>${w.image ? `<img src="${w.image}" alt="願望的圖" loading="lazy">` : ''}<div class="row small">${w.status === 'done' ? '🎉 實現了！' : w.status === 'goal' ? '🎯 集氣成功，製作中' : w.own ? '' : w.voted && !w.votedNow ? '⭐ 你集氣過了' : `<button class="btn soft small" data-vote="${w.id}" ${r.votedWeek && !w.votedNow ? 'disabled' : ''}>${w.votedNow ? '⭐ 已集氣（再按收回）' : '☆ 我也想要'}</button>`} ⭐ ${w.votes}${w.left != null ? '　⌛ 還剩 ' + w.left + ' 天' : ''}${w.own ? '　（你的願望）' : ''}</div></div>`).join('') : '<p class="small">還沒有公開的願望。</p>')
+      + '<h3>🗂️ 我的願望</h3>' + (r.mine.length ? r.mine.map(w => `<div class="fa wish"><span class="st">${WISH_ST[w.status] || ''}</span><p>${esc(w.text)}</p>${w.image ? `<img src="${w.image}" alt="我的圖" loading="lazy">` : ''}${w.note ? `<p>👩‍🏫 ${esc(w.note)}</p>` : ''}${w.left != null ? `<p class="small">⭐ ${w.votes} 個集氣　⌛ 還剩 ${w.left} 天</p>` : ''}${w.owe ? `<p class="small">💰 「${esc(w.item)}」還要 ${w.owe} 金幣，存夠了下次登入會自動買給你。</p>` : ''}${w.fee ? `<p class="small">許願金 ${w.fee} 金幣</p>` : ''}</div>`).join('') : '<p class="small">還沒有許過願。</p>');
     wHas = false;
     const cv = $('wCan');
     if (cv){
@@ -1933,7 +1975,7 @@ function renderMastery(){
   }).join('') || '<p>老師還沒開放單元喔。</p>';
 }
 /* ---------- 徽章牆 ---------- */
-const BADGE_GROUPS = [['好習慣', '每天都來練一點'], ['精熟', '真的把單元記住'], ['成長', '從錯誤裡學到東西'], ['挑戰', '挑戰更難的題目'], ['AI 素養', '發現 AI 題目的錯誤'], ['老師頒發', '老師看見你的好表現']];
+const BADGE_GROUPS = [['好習慣', '每天都來練一點'], ['精熟', '真的把單元記住'], ['成長', '從錯誤裡學到東西'], ['挑戰', '挑戰更難的題目'], ['AI 素養', '發現 AI 題目的錯誤'], ['寒假', '寒假任務完成了'], ['老師頒發', '老師看見你的好表現']];
 const TIERS = ['銅', '銀', '金', '鑽石', '彩虹', '傳說'];
 function badgeCard(b, got, extra){
   return `<div class="bcard${got ? ' got' : ''}" data-bid="${esc(b.id)}" role="button" tabindex="0"><span class="bi" aria-hidden="true">${b.icon}</span><b>${esc(b.name)}</b><small>${esc(b.desc)}</small>${extra || ''}${got ? '' : '<em>還沒拿到</em>'}</div>`;

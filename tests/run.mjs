@@ -427,7 +427,7 @@ try {
     assert.ok(r.badges.some(b => b.id === 'exam'));
     const st = (await call('studentLogin', c4)).ok;
     assert.ok(st.badges.includes('comeback') && st.badges.includes('exam'));
-    assert.equal(st.badgeList.length, 74);
+    assert.equal(st.badgeList.length, 76);
     const d = (await call('tDashboard', PW, 'DEMO')).ok.students.find(x => x.seat === 3);
     assert.ok(d.badges.length >= 2);
   });
@@ -440,7 +440,7 @@ try {
     await p.fill('#iSeat', '2'); await p.fill('#iPin', '2222'); await p.click('#bLogin'); await p.waitForSelector('#vMap:not(.hidden)'); await closeNews(p);
     await p.click('#bBadges'); await p.waitForSelector('#vBadges:not(.hidden)');
     assert.ok(await p.locator('.bcard.got').count() >= 2);
-    assert.equal(await p.locator('.bcard').count(), 33);  // 74 個徽章，系列合成一張卡片後是 33 張
+    assert.equal(await p.locator('.bcard').count(), 35);  // 76 個徽章，系列合成一張卡片後是 35 張
     // 系列卡片直接列出每一階的名字（例如連續天數系列的「航海王」），點開看得到可以解鎖的衣服
     assert.match(await p.textContent('[data-series="streak"]'), /小火苗 → 一週不間斷 → 穩定航行 → 航海王 → 乘風破浪/);
     await p.click('[data-series="streak"]'); await p.waitForSelector('.bpop');
@@ -597,7 +597,7 @@ try {
   });
   await step('徽章排行榜：只比徽章數，老師可以關掉', async () => {
     const r = (await call('leaderboard', { code: 'DEMO', seat: 3, pin: '3333' })).ok;
-    assert.equal(r.total, 74);
+    assert.equal(r.total, 76);
     assert.ok(r.rows.some(x => x.me));
     assert.ok(r.rows.every((x, i) => i === 0 || r.rows[i - 1].n >= x.n));
     const p = await page('/?c=DEMO');
@@ -707,7 +707,7 @@ try {
     const st = (await call('studentLogin', { code: 'DEMO', seat: 3, pin: '3333' })).ok;
     const cid = st.badges.find(x => x.startsWith('c:'));
     assert.ok(cid); assert.equal(st.badgeNotes[cid], '幫忙整理圖書角');
-    assert.equal(st.badgeList.length, 75);
+    assert.equal(st.badgeList.length, 77);
     const p = await page('/?c=DEMO');
     await p.fill('#iSeat', '3'); await p.fill('#iPin', '3333'); await p.click('#bLogin'); await p.waitForSelector('#vMap:not(.hidden)'); await closeNews(p);
     await p.click('#bBadges'); await p.waitForSelector('#vBadges:not(.hidden)');
@@ -1032,6 +1032,49 @@ try {
     const r = (await call('submitRound', c, '英文', [{ id: q0.id, answer: right(q0) }])).ok;
     assert.ok(r.state.badges.includes('review') || (await call('studentLogin', c)).ok.badges.includes('review'), '回去複習答對：拿到溫故知新');
   });
+  await step('寒假任務：看板、主力島自動換、達成自動發徽章和金幣、後台統計', async () => {
+    const d = n => new Date(Date.now() + 8 * 3600e3 + n * 864e5).toISOString().slice(0, 10);
+    // 預設已經開啟（1/21～2/10）；測試時改成「現在進行中」，目標調低
+    assert.equal((await call('tGetWinter', PW, 'DEMO')).ok.conf.start, '2027-01-21');
+    assert.match((await call('tSaveWinter', PW, { on: true, start: d(1), end: d(0) })).err, /日期/);
+    assert.ok((await call('tSaveWinter', PW, { on: true, start: d(-2), end: d(10), rest: d(5), stamps: 1, wrong: 500, master: 0, subjects: ['國語', '數學'], need: 1, lit: 1, links: 3, reward1: 50, reward2: 100 })).ok);
+    await call('tSaveSettings', PW, { focusSubjects: ['數學'] });
+    assert.deepEqual((await call('tGetSettings', PW)).ok.winterFocus, ['國語', '數學'], '後台看得到寒假期間的主力島');
+    await call('tAddStudents', PW, 'DEMO', 1);
+    const seat = Math.max(...(await call('tDashboard', PW, 'DEMO')).ok.students.filter(x => !x.isTest).map(x => x.seat));
+    const c = { code: 'DEMO', seat, pin: '9999' };
+    let st = (await call('studentLogin', c)).ok;
+    assert.equal(st.winter.phase, 'on'); assert.ok(!st.winter.basic);
+    assert.deepEqual(st.focus.subjects, ['國語', '數學'], '寒假期間主力島自動換成國語、數學');
+    const right = q => q.type === '選擇' ? q.options['ABCD'.indexOf(q.answer)] : String(q.answer).split('|')[0];
+    const play1 = async isl => { const qs = (await call('getRound', c, isl)).ok; return (await call('submitRound', c, isl, qs.map(q => ({ id: q.id, answer: right(q) })))).ok; };
+    const coins0 = st.coins;
+    const r1 = await play1('國語');
+    assert.ok(r1.stamp && r1.state.winter.basic);
+    assert.ok(r1.state.badges.includes('winter1') || (await call('studentLogin', c)).ok.badges.includes('winter1'), '完成基本任務：寒假勇士');
+    st = (await call('studentLogin', c)).ok;
+    assert.equal(st.coins, coins0 + r1.coins + 50, '寒假勇士送 50 金幣（不算累積賺到）');
+    execSync(`npx wrangler d1 execute DB --local --persist-to ${dir} --command "UPDATE students SET coins = 500 WHERE class_code = 'DEMO' AND seat = ${seat}"`, { stdio: 'ignore' });
+    const bs = await call('buyItem', c, 'doll_sheep');
+    assert.ok(bs.ok && bs.ok.owned.includes('doll_sheep'), '寒假勇士可以買新春小羊裝 ' + (bs.err || ''));
+    const r2 = await play1('素養:數學');
+    assert.ok(r2.passed);
+    st = (await call('studentLogin', c)).ok;
+    assert.ok(st.winter.hero && st.badges.includes('winter2'), '挑戰完成：寒假英雄');
+    const wt = (await call('tGetWinter', PW, 'DEMO')).ok;
+    const row = wt.rows.find(x => x.seat === seat);
+    assert.ok(row.basic && row.hero && row.stamps === 1 && row.lit === 1);
+    // 學生地圖上的任務看板
+    const wp = await page('/?c=DEMO');
+    await wp.fill('#iSeat', String(seat)); await wp.fill('#iPin', '9999'); await wp.click('#bLogin'); await wp.waitForSelector('#vMap:not(.hidden)');
+    for (let i = 0; i < 4 && await wp.$('#news'); i++) { await closeNews(wp); await wp.waitForTimeout(300); }
+    assert.match(await wp.textContent('#winter'), /寒假任務[\s\S]*還剩[\s\S]*寒假英雄/);
+    await wp.close();
+    // 關掉，不影響後面的測試
+    assert.ok((await call('tSaveWinter', PW, { on: false, start: '2027-01-21', end: '2027-02-10', rest: '2027-02-05' })).ok);
+    await call('tSaveSettings', PW, { focusSubjects: ['國語', '數學'] });
+    assert.equal((await call('studentLogin', c)).ok.winter, null);
+  });
   await step('系統設定與修改密碼', async () => {
     await t.click('[data-tab="tClass"]'); await t.waitForFunction(() => document.querySelector('#sRound').value !== '');
     await t.fill('#sCoin', '10'); await t.click('#bSaveSet'); await toastHas(t, '設定已儲存');
@@ -1141,7 +1184,7 @@ try {
     assert.match((await call('voteWish', c1w, wl[0].id)).err, /自己/, '不能幫自己集氣');
     assert.equal((await call('voteWish', c3w, wl[0].id)).ok, true);
     let wv = (await call('wishes', c3w)).ok;
-    assert.ok(wv.votedWeek); assert.ok(!('votes' in wv.pub[0]) && !('left' in wv.pub[0]), '學生看不到集氣數和剩幾天');
+    assert.ok(wv.votedWeek); assert.equal(wv.pub[0].votes, 1); assert.equal(wv.pub[0].left, 14, '學生看得到集氣數和剩幾天');
     const tw = (await call('tWishes', pw, 'DEMO')).ok.find(w => w.id === wl[0].id);
     assert.equal(tw.votes, 1); assert.equal(tw.left, 14, '公開後有 14 天可以集氣（後台看得到）');
     // 集氣一人一週一次：另一個公開的願望這週不能再集氣；收回這週的集氣就可以換
