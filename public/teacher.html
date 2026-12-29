@@ -724,9 +724,11 @@ async function openRefund(seat){
   try{
     const r = await api('tStudentItems', PW, CUR.code, seat);
     $('refundTitle').textContent = `👕 ${r.seat} 號 ${r.nick || ''} 買的東西（金幣 ${r.coins}）`;
-    $('refundList').innerHTML = r.items.length ? '<table class="small"><thead><tr><th>東西</th><th>買的時間</th><th>退多少金幣</th><th></th></tr></thead><tbody>' + r.items.map(it =>
-      `<tr data-ritem="${esc(it.id)}"><td>${esc(it.name)}</td><td>${it.ts ? esc(it.ts.slice(5, 16)) : '<span class="muted">沒有紀錄</span>'}</td><td><input type="number" min="0" max="3000" value="${it.paid ?? it.price}" style="width:80px"></td><td><button class="btn2 sm" data-refund>退貨</button></td></tr>`).join('') + '</tbody></table>'
-      : '<p class="muted">這位學生還沒有買過東西。</p>';
+    const gifts = r.gifts || [];
+    $('refundList').innerHTML = (gifts.length ? '<div class="small" style="margin-bottom:8px"><b>🎁 聖誕禮包</b><ul style="margin:4px 0;padding-left:18px">' + gifts.map(g => `<li>${esc(g.ts.slice(5, 16))}　${esc(g.name)}（${g.price} 金幣）：${g.items.map(esc).join('、') || '—'}${g.coins ? '＋' + g.coins + ' 金幣' : ''}</li>`).join('') + '</ul><span class="muted">禮包抽到的東西下面標「🎁」，記 0 元，退貨不會退金幣（要退請自己填金額）。</span></div>' : '')
+      + (r.items.length ? '<table class="small"><thead><tr><th>東西</th><th>買的時間</th><th>退多少金幣</th><th></th></tr></thead><tbody>' + r.items.map(it =>
+      `<tr data-ritem="${esc(it.id)}"><td>${esc(it.name)}${it.gift ? ` <span class="pill p-mute">🎁 ${esc(it.gift)}抽到</span>` : ''}</td><td>${it.ts ? esc(it.ts.slice(5, 16)) : '<span class="muted">沒有紀錄</span>'}</td><td><input type="number" min="0" max="3000" value="${it.paid ?? it.price}" style="width:80px"></td><td><button class="btn2 sm" data-refund>退貨</button></td></tr>`).join('') + '</tbody></table>'
+      : '<p class="muted">這位學生還沒有買過東西。</p>');
     $('refundPanel').classList.remove('hidden'); $('refundPanel').scrollIntoView({ block: 'start' });
   }catch(e){ toast(e.message); }
 }

@@ -1277,6 +1277,11 @@ try {
     // 後台退貨清單：禮包抽到的商品記 0 元
     const its = (await call('tStudentItems', pw, 'DEMO', 3)).ok.items;
     assert.equal(its.find(x => x.id === g.prize.items[0].id).paid, 0);
+    assert.equal(its.find(x => x.id === g.prize.items[0].id).gift, '大禮包', '退貨清單標出禮包抽到的');
+    const gl = (await call('tStudentItems', pw, 'DEMO', 3)).ok.gifts;
+    const gb = gl.find(x => x.name === '大禮包');
+    assert.equal(gb.price, 450); assert.equal(gb.items.length, 5); assert.equal(gb.coins || 0, g.prize.coins);
+    assert.ok(gl.some(x => x.name === '小禮包'));
     const gp = await page('/?c=DEMO');
     await gp.fill('#iSeat', '3'); await gp.fill('#iPin', '3333'); await gp.click('#bLogin'); await gp.waitForSelector('#vMap:not(.hidden)'); await closeNews(gp);
     await gp.click('#bShop'); await gp.waitForSelector('#vShop:not(.hidden)');

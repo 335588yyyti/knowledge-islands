@@ -1259,7 +1259,9 @@ API.buyGift = async (ctx, cred, id) => {
   const ts = stampNow();
   // 購買紀錄：禮包本身記原價；抽到的商品記 0 元（老師退貨時不會多退）
   await ctx.batch([ctx.stmt('INSERT INTO buy_log (ts, class_code, seat, item, price) VALUES (?,?,?,?,?)', ts, cls.code, s.seat, 'gift_' + id, g.price)]
-    .concat(prize.items.map(x => ctx.stmt('INSERT INTO buy_log (ts, class_code, seat, item, price) VALUES (?,?,?,?,?)', ts, cls.code, s.seat, x, 0))));
+    .concat(prize.items.map(x => ctx.stmt('INSERT INTO buy_log (ts, class_code, seat, item, price) VALUES (?,?,?,?,?)', ts, cls.code, s.seat, x, 0)))
+    // 附贈的金幣：老師看得到（seen = 1，學生不另外跳通知）
+    .concat(prize.coins ? [ctx.stmt('INSERT INTO coin_log (ts, class_code, seat, amount, reason, seen) VALUES (?,?,?,?,?,1)', ts, cls.code, s.seat, prize.coins, g.name + '附贈金幣')] : []));
   s.coins = s.coins - g.price + prize.coins; s.owned = JSON.stringify(newHave); s.gift_week = newWeeks;
   const st = await shopState(ctx, cls, s);
   return Object.assign(st, { prize: { items: prize.items.map(x => ({ id: x, name: (SHOP[x].wish ? WISH_TAG : '') + SHOP[x].name, price: priceInfo(ctx, x, shopDay(ctx)).price })), coins: prize.coins } });
@@ -1925,12 +1927,23 @@ API.tStudentItems = async (ctx, pw, code, seat) => {
   const cls = await findClass(ctx, code);
   const s = await ctx.first('SELECT seat, nick, coins, owned FROM students WHERE class_code = ? AND seat = ?', cls.code, Math.floor(num(seat)));
   if (!s) fail('找不到這位學生。');
-  const logs = await ctx.all('SELECT ts, item, price FROM buy_log WHERE class_code = ? AND seat = ? ORDER BY id DESC LIMIT 300', cls.code, s.seat);
+  const logs = await ctx.all('SELECT id, ts, item, price FROM buy_log WHERE class_code = ? AND seat = ? ORDER BY id DESC LIMIT 300', cls.code, s.seat);
   const last = {}; logs.forEach(l => { if (!last[l.item]) last[l.item] = l; });
+  // 聖誕禮包：緊接在禮包紀錄後面、同一個時間的 0 元商品就是那包抽到的；附贈的金幣記在 coin_log
+  const gifts = [], giftOf = {};  // giftOf：buy_log id → 那一包
+  let cur = null;
+  logs.slice().reverse().forEach(l => {
+    if (l.item.startsWith('gift_') && GIFTS[l.item.slice(5)]) { cur = { ts: l.ts, name: GIFTS[l.item.slice(5)].name, price: l.price, items: [], coins: null }; gifts.push(cur); return; }
+    if (cur && l.price === 0 && l.ts === cur.ts && SHOP[l.item]) { cur.items.push(SHOP[l.item].name); giftOf[l.id] = cur; return; }
+    cur = null;
+  });
+  if (gifts.length) (await ctx.all("SELECT ts, amount, reason FROM coin_log WHERE class_code = ? AND seat = ? AND reason LIKE '%禮包附贈金幣'", cls.code, s.seat))
+    .forEach(c => { const g = gifts.find(x => x.ts === c.ts && c.reason === x.name + '附贈金幣'); if (g) g.coins = c.amount; });
   const items = jsonp(s.owned, []).filter(id => SHOP[id] && SHOP[id].price > 0).map(id => ({ id, name: SHOP[id].name, slot: SHOP[id].slot,
-    paid: last[id] ? last[id].price : null, ts: last[id] ? last[id].ts : '', price: priceInfo(ctx, id, shopDay(ctx)).price }));
+    paid: last[id] ? last[id].price : null, ts: last[id] ? last[id].ts : '', price: priceInfo(ctx, id, shopDay(ctx)).price,
+    gift: last[id] && giftOf[last[id].id] ? giftOf[last[id].id].name : '' }));
   items.sort((a, b) => (b.ts || '').localeCompare(a.ts || ''));
-  return { seat: s.seat, nick: s.nick, coins: s.coins, items };
+  return { seat: s.seat, nick: s.nick, coins: s.coins, items, gifts: gifts.reverse() };
 };
 API.tRefund = async (ctx, pw, code, seat, id, amount) => {
   await checkPw(ctx, pw);
