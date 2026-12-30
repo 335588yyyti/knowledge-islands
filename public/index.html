@@ -561,7 +561,7 @@ label{display:block;font-weight:800;margin-bottom:6px}
     <div class="qtop"><h2 style="flex:1">徽章牆</h2><button class="btn soft small" id="bBadgesBack">回地圖</button></div>
     <div class="card">
       <div class="talk"><span class="bob" id="bMascot"></span><div class="say" id="badgeSay"></div></div>
-      <details class="ceo" id="ceoBox"><summary>🎮 霸總的晚餐約會 徽章兌換</summary>
+      <details class="ceo" id="ceoBox"><summary>🎮 重生晚餐約會 徽章兌換</summary>
         <p class="small">在遊戲裡收集結局，拿到徽章證書後，把證書上的 4 碼驗證碼輸入這裡（驗證碼和你的座號綁在一起）。</p>
         <div class="ceolv" role="radiogroup" aria-label="徽章等級"><label><input type="radio" name="ceoLv" value="bronze" checked> 🥉 銅（3 個結局）</label><label><input type="radio" name="ceoLv" value="silver"> 🥈 銀（6 個結局）</label><label><input type="radio" name="ceoLv" value="gold"> 🥇 金（全部 10 個結局）</label></div>
         <div class="row"><input id="ceoCode" maxlength="12" placeholder="4 碼驗證碼" autocomplete="off" style="max-width:160px;text-transform:uppercase;letter-spacing:3px"><button class="btn small" id="bCeo" type="button">兌換</button></div>
@@ -1170,8 +1170,8 @@ const NEWS = {
   // 版本順序：看過舊版本的同學，只看之後新加的段落（since）；沒標 since 的是第一版
   order: ['launch-2026-11-26', 'wish-hair-2026-11-26', 'keys-2026-12-01', 'wish-xmas-2026-12-06', 'isle-2026-12-11', 'trex-2026-12-13', 'gift-2026-12-15', 'retire-2026-12-17', 'brush-2026-12-19', 'winter-2026-12-29', 'ceo-2026-12-30'],
   // 每一段：標題、項目（圖示、標題、說明）；brief 的段落每項只顯示一行
-  sections: [{ since: 'ceo-2026-12-30', title: '🎮 新徽章：霸總的晚餐約會', items: [
-    ['🥇', '玩遊戲拿徽章', '在「霸總的晚餐約會」收集結局拿到證書（銅 3 個、銀 6 個、金全部 10 個），打開徽章牆最上面的「🎮 徽章兌換」，輸入證書上的 4 碼驗證碼，就能拿到徽章和金幣（銅 20、銀 40、金 80）！'],
+  sections: [{ since: 'ceo-2026-12-30', title: '🎮 新徽章：重生晚餐約會', items: [
+    ['🥇', '玩遊戲拿徽章', '在「重生晚餐約會」收集結局拿到證書（銅 3 個、銀 6 個、金全部 10 個），打開徽章牆最上面的「🎮 徽章兌換」，輸入證書上的 4 碼驗證碼，就能拿到徽章和金幣（銅 20、銀 40、金 80）！'],
     ['🔒', '只能用自己的', '驗證碼跟座號綁在一起，別人的證書不能用。亂猜錯 5 次會鎖 10 分鐘喔！']
   ] }, { since: 'winter-2026-12-29', title: '🎒 寒假任務預告（1/21～2/10）', items: [
     ['🎒', '基本任務', '寒假期間拿到 10 天今日印章、錯題礁剩 10 題以下、國語和數學各再精熟 2 個單元。完成拿「寒假勇士」徽章＋50 金幣！'],
@@ -2043,7 +2043,7 @@ function openBadge(card){
 }
 $('badgeWall').addEventListener('click', e => { const c = e.target.closest('.bcard'); if (c) openBadge(c); });
 $('badgeWall').addEventListener('keydown', e => { const c = e.target.closest('.bcard'); if (c && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); openBadge(c); } });
-/* 🎮 霸總的晚餐約會：輸入證書驗證碼兌換徽章（在伺服器比對） */
+/* 🎮 重生晚餐約會：輸入證書驗證碼兌換徽章（在伺服器比對） */
 $('bCeo').addEventListener('click', async () => {
   const lv = (document.querySelector('input[name="ceoLv"]:checked') || {}).value, code = $('ceoCode').value.replace(/\s+/g, '').toUpperCase();
   const msg = $('ceoMsg'); msg.className = 'small';

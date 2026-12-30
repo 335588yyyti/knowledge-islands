@@ -1075,7 +1075,7 @@ try {
     await call('tSaveSettings', PW, { focusSubjects: ['國語', '數學'] });
     assert.equal((await call('studentLogin', c)).ok.winter, null);
   });
-  await step('霸總的晚餐約會：驗證碼兌換徽章、別人的不能用、金徽章補發銅銀、錯 5 次鎖住、老師發給收回', async () => {
+  await step('重生晚餐約會：驗證碼兌換徽章、別人的不能用、金徽章補發銅銀、錯 5 次鎖住、老師發給收回', async () => {
     // 公式和遊戲完全一樣（直接拿程式裡的函式來算）
     const src = (await import('node:fs')).readFileSync(new URL('../src/worker.js', import.meta.url), 'utf8');
     const ceoCode = new Function(src.match(/function ceoCode\(seat, level\)\{[\s\S]*?\n\}/)[0] + '; return ceoCode;')();
