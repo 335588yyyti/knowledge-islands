@@ -427,7 +427,7 @@ try {
     assert.ok(r.badges.some(b => b.id === 'exam'));
     const st = (await call('studentLogin', c4)).ok;
     assert.ok(st.badges.includes('comeback') && st.badges.includes('exam'));
-    assert.equal(st.badgeList.length, 76);
+    assert.equal(st.badgeList.length, 79);
     const d = (await call('tDashboard', PW, 'DEMO')).ok.students.find(x => x.seat === 3);
     assert.ok(d.badges.length >= 2);
   });
@@ -440,7 +440,7 @@ try {
     await p.fill('#iSeat', '2'); await p.fill('#iPin', '2222'); await p.click('#bLogin'); await p.waitForSelector('#vMap:not(.hidden)'); await closeNews(p);
     await p.click('#bBadges'); await p.waitForSelector('#vBadges:not(.hidden)');
     assert.ok(await p.locator('.bcard.got').count() >= 2);
-    assert.equal(await p.locator('.bcard').count(), 35);  // 76 個徽章，系列合成一張卡片後是 35 張
+    assert.equal(await p.locator('.bcard').count(), 36);  // 79 個徽章，系列合成一張卡片後是 36 張
     // 系列卡片直接列出每一階的名字（例如連續天數系列的「航海王」），點開看得到可以解鎖的衣服
     assert.match(await p.textContent('[data-series="streak"]'), /小火苗 → 一週不間斷 → 穩定航行 → 航海王 → 乘風破浪/);
     await p.click('[data-series="streak"]'); await p.waitForSelector('.bpop');
@@ -597,7 +597,7 @@ try {
   });
   await step('徽章排行榜：只比徽章數，老師可以關掉', async () => {
     const r = (await call('leaderboard', { code: 'DEMO', seat: 3, pin: '3333' })).ok;
-    assert.equal(r.total, 76);
+    assert.equal(r.total, 79);
     assert.ok(r.rows.some(x => x.me));
     assert.ok(r.rows.every((x, i) => i === 0 || r.rows[i - 1].n >= x.n));
     const p = await page('/?c=DEMO');
@@ -707,7 +707,7 @@ try {
     const st = (await call('studentLogin', { code: 'DEMO', seat: 3, pin: '3333' })).ok;
     const cid = st.badges.find(x => x.startsWith('c:'));
     assert.ok(cid); assert.equal(st.badgeNotes[cid], '幫忙整理圖書角');
-    assert.equal(st.badgeList.length, 77);
+    assert.equal(st.badgeList.length, 80);
     const p = await page('/?c=DEMO');
     await p.fill('#iSeat', '3'); await p.fill('#iPin', '3333'); await p.click('#bLogin'); await p.waitForSelector('#vMap:not(.hidden)'); await closeNews(p);
     await p.click('#bBadges'); await p.waitForSelector('#vBadges:not(.hidden)');
@@ -1074,6 +1074,45 @@ try {
     assert.ok((await call('tSaveWinter', PW, { on: false, start: '2027-01-21', end: '2027-02-10', rest: '2027-02-05' })).ok);
     await call('tSaveSettings', PW, { focusSubjects: ['國語', '數學'] });
     assert.equal((await call('studentLogin', c)).ok.winter, null);
+  });
+  await step('霸總的晚餐約會：驗證碼兌換徽章、別人的不能用、金徽章補發銅銀、錯 5 次鎖住、老師發給收回', async () => {
+    // 公式和遊戲完全一樣（直接拿程式裡的函式來算）
+    const src = (await import('node:fs')).readFileSync(new URL('../src/worker.js', import.meta.url), 'utf8');
+    const ceoCode = new Function(src.match(/function ceoCode\(seat, level\)\{[\s\S]*?\n\}/)[0] + '; return ceoCode;')();
+    const exp = { 1: ['TPHW', 'GM8P', 'NK7T'], 12: ['UXYS', 'ECZH', '3DZR'], 30: ['7382', '5FXD', '2NR3'] };
+    Object.entries(exp).forEach(([seat, codes]) => assert.deepEqual(['bronze', 'silver', 'gold'].map(l => ceoCode(seat, l)), codes, seat + ' 號'));
+    const c1 = { code: 'DEMO', seat: 1, pin: '1234' }, c2 = { code: 'DEMO', seat: 2, pin: '2222' };
+    const coins0 = (await call('studentLogin', c1)).ok.coins;
+    assert.match((await call('redeemCeo', c1, 'bronze', 'AAAA')).err, /驗證碼不對，請再檢查證書上的驗證碼和座號/);
+    assert.match((await call('redeemCeo', c1, 'bronze', 'UXYS')).err, /驗證碼不對/, '別的座號（12 號）的驗證碼不能用');
+    assert.match((await call('redeemCeo', c1, 'silver', 'TPHW')).err, /驗證碼不對/, '等級選錯也不行');
+    const g = (await call('redeemCeo', c1, 'gold', ' nk 7t ')).ok;   // 不分大小寫、去掉空白
+    assert.deepEqual(g.got.map(x => x.level).sort(), ['bronze', 'gold', 'silver'], '金徽章一併補發銅、銀');
+    assert.ok(['ceo_bronze', 'ceo_silver', 'ceo_gold'].every(b => g.badges.includes(b)));
+    assert.equal(g.coins, coins0 + 140);
+    assert.equal((await call('redeemCeo', c1, 'bronze', 'TPHW')).ok.got.length, 0, '不會重複發');
+    assert.equal((await call('studentLogin', c1)).ok.coins, coins0 + 140, '重複兌換不會多給金幣');
+    // 錯 5 次鎖 10 分鐘（鎖住時對的也不行）
+    for (let i = 1; i <= 4; i++) assert.match((await call('redeemCeo', c2, 'bronze', 'ZZZZ')).err, /驗證碼不對/);
+    assert.match((await call('redeemCeo', c2, 'bronze', 'ZZZZ')).err, /錯太多次/);
+    assert.match((await call('redeemCeo', c2, 'bronze', ceoCode(2, 'bronze'))).err, /錯太多次/);
+    // 老師：總覽、收回（扣回金幣）、發給
+    let rows = (await call('tCeo', PW, 'DEMO')).ok;
+    assert.ok(rows.find(r => r.seat === 1).gold && !rows.find(r => r.seat === 2).bronze);
+    assert.ok((await call('tCeoSet', PW, 'DEMO', 1, 'gold', false)).ok.changed);
+    assert.equal((await call('studentLogin', c1)).ok.coins, coins0 + 60, '收回金徽章扣回 80 金幣');
+    assert.ok((await call('tCeoSet', PW, 'DEMO', 2, 'bronze', true)).ok.changed);
+    rows = (await call('tCeo', PW, 'DEMO')).ok;
+    assert.ok(!rows.find(r => r.seat === 1).gold && rows.find(r => r.seat === 1).silver && rows.find(r => r.seat === 2).bronze);
+    // 學生端：徽章牆有兌換入口；老師端有總覽表
+    const bp = await page('/?c=DEMO');
+    await bp.fill('#iSeat', '1'); await bp.fill('#iPin', '1234'); await bp.click('#bLogin'); await bp.waitForSelector('#vMap:not(.hidden)');
+    for (let i = 0; i < 4 && await bp.$('#news'); i++) { await closeNews(bp); await bp.waitForTimeout(300); }
+    await bp.click('#bBadges'); await bp.waitForSelector('#vBadges:not(.hidden)');
+    await bp.click('#ceoBox summary'); await bp.check('input[name="ceoLv"][value="gold"]'); await bp.fill('#ceoCode', 'nk7t'); await bp.click('#bCeo');
+    await bp.waitForFunction(() => document.querySelector('#ceoMsg').textContent.includes('恭喜'));
+    assert.match(await bp.textContent('#ceoMsg'), /晚餐約會・金/);
+    await bp.close();
   });
   await step('系統設定與修改密碼', async () => {
     await t.click('[data-tab="tClass"]'); await t.waitForFunction(() => document.querySelector('#sRound').value !== '');

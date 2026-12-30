@@ -542,7 +542,11 @@ const BADGES = [
   { id: 'bughunt3', series: 'bughunt', tier: 2, group: 'AI 素養', icon: '🧰', name: '除錯小幫手', desc: '找到網站的問題，被老師確認累積 3 次' },
   { id: 'wish1', group: 'AI 素養', icon: '🌠', name: '願望成真', desc: '在衣櫃許願池許的願望，被老師實現了' },
   { id: 'winter1', group: '寒假', icon: '🎒', name: '寒假勇士', desc: '寒假期間完成寒假任務的基本任務（印章天數、錯題礁、國語數學新精熟），還送金幣' },
-  { id: 'winter2', group: '寒假', icon: '🏆', name: '寒假英雄', desc: '寒假期間完成基本任務，再完成挑戰任務（三選二），還送金幣' }
+  { id: 'winter2', group: '寒假', icon: '🏆', name: '寒假英雄', desc: '寒假期間完成基本任務，再完成挑戰任務（三選二），還送金幣' },
+  // 🎮 課外挑戰：「霸總的晚餐約會」遊戲的證書驗證碼兌換（不會自動發，要在徽章牆輸入驗證碼）
+  { id: 'ceo_bronze', series: 'ceo', tier: 1, group: '課外挑戰', icon: '🥉', name: '晚餐約會・銅', desc: '「霸總的晚餐約會」收集 3 個結局，在徽章牆輸入證書上的驗證碼' },
+  { id: 'ceo_silver', series: 'ceo', tier: 2, group: '課外挑戰', icon: '🥈', name: '晚餐約會・銀', desc: '「霸總的晚餐約會」收集 6 個結局，在徽章牆輸入證書上的驗證碼' },
+  { id: 'ceo_gold', series: 'ceo', tier: 3, group: '課外挑戰', icon: '🥇', name: '晚餐約會・金', desc: '「霸總的晚餐約會」收集全部 10 個結局，在徽章牆輸入證書上的驗證碼' }
 ];
 const BADGE_MAP = Object.fromEntries(BADGES.map(b => [b.id, b]));
 
@@ -2744,6 +2748,77 @@ API.leaderboard = async (ctx, cred) => {
 };
 
 /* ---------- 設定與匯出 ---------- */
+
+/* ---------- 🎮 霸總的晚餐約會：遊戲證書的驗證碼兌換徽章 ----------
+ * 兩邊沒有連線：遊戲依座號和等級算出 4 碼驗證碼印在證書上，學生在徽章牆輸入，這裡用同一個公式比對（只在伺服器算，不傳給瀏覽器）。
+ * 公式要跟遊戲完全一樣，不能改（明年換班級時，兩邊的 'CEO2-608' 要一起換）。錯 5 次鎖 10 分鐘。金徽章一併補發銅、銀。 */
+function ceoCode(seat, level){
+  const s = 'CEO2-608|' + Number(seat) + '|' + level;   // level 是 'bronze'、'silver' 或 'gold'
+  let h = 0x811c9dc5;
+  for (const ch of s){ h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
+  const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  let o = '';
+  for (let i = 0; i < 4; i++){ o += A[h % A.length]; h = Math.floor(h / A.length); }
+  return o;
+}
+const CEO_LEVELS = ['bronze', 'silver', 'gold'], CEO_COINS = { bronze: 20, silver: 40, gold: 80 }, CEO_NAME = { bronze: '銅', silver: '銀', gold: '金' };
+const CEO_MAX_FAILS = 5, CEO_LOCK_MS = 10 * 60e3;
+/** 發給（或收回）霸總徽章，連同金幣（收回時扣回，扣到 0 為止）。回傳實際變動的等級 */
+async function ceoGrant(ctx, code, seat, levels, give, why) {
+  const have = new Set((await ctx.all("SELECT badge FROM badges WHERE class_code = ? AND seat = ? AND badge LIKE 'ceo_%'", code, seat)).map(r => r.badge));
+  const todo = levels.filter(l => give ? !have.has('ceo_' + l) : have.has('ceo_' + l));
+  if (!todo.length) return [];
+  const coins = todo.reduce((a, l) => a + CEO_COINS[l], 0), ts = stampNow();
+  await ctx.batch(todo.map(l => give
+    ? ctx.stmt('INSERT OR IGNORE INTO badges (class_code, seat, badge, day) VALUES (?,?,?,?)', code, seat, 'ceo_' + l, today())
+    : ctx.stmt('DELETE FROM badges WHERE class_code = ? AND seat = ? AND badge = ?', code, seat, 'ceo_' + l))
+    .concat([give ? ctx.stmt('UPDATE students SET coins = coins + ? WHERE class_code = ? AND seat = ?', coins, code, seat)
+      : ctx.stmt('UPDATE students SET coins = MAX(0, coins - ?) WHERE class_code = ? AND seat = ?', coins, code, seat),
+      ctx.stmt('INSERT INTO coin_log (ts, class_code, seat, amount, reason, seen) VALUES (?,?,?,?,?,1)', ts, code, seat, give ? coins : -coins, why)]));
+  return todo;
+}
+API.redeemCeo = async (ctx, cred, level, code) => {
+  const { cls, s } = await auth(ctx, cred, false);
+  if (!CEO_LEVELS.includes(level)) fail('請選擇徽章等級。');
+  const now = Date.now();
+  if ((s.ceo_lock || 0) > now) fail('驗證碼錯太多次了，請 ' + Math.ceil((s.ceo_lock - now) / 60e3) + ' 分鐘後再試。');
+  const given = String(code == null ? '' : code).replace(/\s+/g, '').toUpperCase();
+  if (given !== ceoCode(s.seat, level)) {
+    const n = (s.ceo_fails || 0) + 1;
+    if (n >= CEO_MAX_FAILS) {
+      await ctx.run('UPDATE students SET ceo_fails = 0, ceo_lock = ? WHERE class_code = ? AND seat = ?', now + CEO_LOCK_MS, cls.code, s.seat);
+      fail('驗證碼錯太多次了，請 10 分鐘後再試。');
+    }
+    await ctx.run('UPDATE students SET ceo_fails = ? WHERE class_code = ? AND seat = ?', n, cls.code, s.seat);
+    fail('驗證碼不對，請再檢查證書上的驗證碼和座號。');
+  }
+  if (s.ceo_fails) await ctx.run('UPDATE students SET ceo_fails = 0 WHERE class_code = ? AND seat = ?', cls.code, s.seat);
+  const levels = level === 'gold' ? CEO_LEVELS : [level];
+  const got = await ceoGrant(ctx, cls.code, s.seat, levels, true, '霸總徽章獎勵');
+  const st = await ctx.first('SELECT coins FROM students WHERE class_code = ? AND seat = ?', cls.code, s.seat);
+  return { got: got.map(l => ({ level: l, id: 'ceo_' + l, name: CEO_NAME[l], coins: CEO_COINS[l] })), coins: st.coins,
+    badges: (await ctx.all('SELECT badge FROM badges WHERE class_code = ? AND seat = ?', cls.code, s.seat)).map(r => r.badge) };
+};
+/** 老師：全班霸總徽章總覽（座號 × 銅銀金，拿到的日期） */
+API.tCeo = async (ctx, pw, code) => {
+  await checkPw(ctx, pw);
+  const cls = await findClass(ctx, code);
+  const [students, rows] = await Promise.all([
+    ctx.all('SELECT seat, nick, is_test FROM students WHERE class_code = ? ORDER BY seat', cls.code),
+    ctx.all("SELECT seat, badge, day FROM badges WHERE class_code = ? AND badge LIKE 'ceo_%'", cls.code)]);
+  return students.map(st => { const o = { seat: st.seat, nick: st.nick || '', isTest: !!st.is_test };
+    CEO_LEVELS.forEach(l => { const r = rows.find(x => x.seat === st.seat && x.badge === 'ceo_' + l); o[l] = r ? r.day : ''; }); return o; });
+};
+/** 老師：手動發給或收回（例如學生用截圖補交）。發給送金幣，收回扣回金幣 */
+API.tCeoSet = async (ctx, pw, code, seat, level, give) => {
+  await checkPw(ctx, pw);
+  const cls = await findClass(ctx, code);
+  if (!CEO_LEVELS.includes(level)) fail('請選擇徽章等級。');
+  seat = Math.floor(num(seat));
+  if (!(await ctx.first('SELECT seat FROM students WHERE class_code = ? AND seat = ?', cls.code, seat))) fail('找不到這位學生。');
+  const got = await ceoGrant(ctx, cls.code, seat, [level], !!give, give ? '霸總徽章（老師發給）' : '霸總徽章（老師收回）');
+  return { changed: got.length > 0 };
+};
 
 /* 🎒 寒假任務：老師後台設定與全班統計 */
 API.tGetWinter = async (ctx, pw, code) => {

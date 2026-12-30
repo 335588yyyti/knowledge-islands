@@ -152,6 +152,7 @@ label{display:block;font-weight:800;margin-bottom:6px}
 .stampin{animation:stamp .6s cubic-bezier(.2,1.6,.4,1) both}
 @keyframes stamp{from{transform:scale(2.4) rotate(-30deg);opacity:0}to{transform:scale(1) rotate(-8deg);opacity:1}}
 /* 段考倒數 */
+.ceo{border:3px solid #f1e3c8;border-radius:18px;padding:8px 14px;margin:0 0 12px;background:#fffaf0}.ceo summary{font-weight:800;cursor:pointer}.ceolv{display:flex;flex-wrap:wrap;gap:6px 14px;margin:6px 0;font-weight:700}.ceolv input{width:auto;margin-right:4px}#ceoMsg.ok{font-size:17px;font-weight:800;color:#2e8a57}
 .winter{background:linear-gradient(135deg,#fff4f0,#fffaf0);border:3px solid #ffb38a;border-radius:24px;padding:12px 18px;margin-bottom:16px}
 .winter h3{margin:0 0 6px;font-size:18px}.winter ul{list-style:none;margin:4px 0;padding:0}.winter li{margin:3px 0;font-weight:700}.winter li.ok{color:var(--ok,#2e8a57)}.winter .tip{margin:6px 0 0;font-weight:700}.winter .sub{margin:8px 0 2px;font-weight:800}
 .exam{display:flex;align-items:center;gap:14px;background:#fff;border-radius:24px;padding:12px 18px;margin-bottom:16px;border:3px dashed var(--peach)}
@@ -560,6 +561,12 @@ label{display:block;font-weight:800;margin-bottom:6px}
     <div class="qtop"><h2 style="flex:1">徽章牆</h2><button class="btn soft small" id="bBadgesBack">回地圖</button></div>
     <div class="card">
       <div class="talk"><span class="bob" id="bMascot"></span><div class="say" id="badgeSay"></div></div>
+      <details class="ceo" id="ceoBox"><summary>🎮 霸總的晚餐約會 徽章兌換</summary>
+        <p class="small">在遊戲裡收集結局，拿到徽章證書後，把證書上的 4 碼驗證碼輸入這裡（驗證碼和你的座號綁在一起）。</p>
+        <div class="ceolv" role="radiogroup" aria-label="徽章等級"><label><input type="radio" name="ceoLv" value="bronze" checked> 🥉 銅（3 個結局）</label><label><input type="radio" name="ceoLv" value="silver"> 🥈 銀（6 個結局）</label><label><input type="radio" name="ceoLv" value="gold"> 🥇 金（全部 10 個結局）</label></div>
+        <div class="row"><input id="ceoCode" maxlength="12" placeholder="4 碼驗證碼" autocomplete="off" style="max-width:160px;text-transform:uppercase;letter-spacing:3px"><button class="btn small" id="bCeo" type="button">兌換</button></div>
+        <p class="small" id="ceoMsg" role="status"></p>
+      </details>
       <div class="btabs" id="bTabs"><button class="btn soft small on" data-bt="wall" type="button">我的徽章</button><button class="btn soft small" data-bt="rank" type="button">🏆 全班徽章排行榜</button></div>
       <div id="badgeWall"></div>
       <div id="badgeRank" class="hidden"></div>
@@ -1159,11 +1166,14 @@ function shrinkShot(file){
 
 /* ---------- 這次更新了什麼（每個學生看完一次就不再跳出） ---------- */
 const NEWS = {
-  ver: 'winter-2026-12-29',
+  ver: 'ceo-2026-12-30',
   // 版本順序：看過舊版本的同學，只看之後新加的段落（since）；沒標 since 的是第一版
-  order: ['launch-2026-11-26', 'wish-hair-2026-11-26', 'keys-2026-12-01', 'wish-xmas-2026-12-06', 'isle-2026-12-11', 'trex-2026-12-13', 'gift-2026-12-15', 'retire-2026-12-17', 'brush-2026-12-19', 'winter-2026-12-29'],
+  order: ['launch-2026-11-26', 'wish-hair-2026-11-26', 'keys-2026-12-01', 'wish-xmas-2026-12-06', 'isle-2026-12-11', 'trex-2026-12-13', 'gift-2026-12-15', 'retire-2026-12-17', 'brush-2026-12-19', 'winter-2026-12-29', 'ceo-2026-12-30'],
   // 每一段：標題、項目（圖示、標題、說明）；brief 的段落每項只顯示一行
-  sections: [{ since: 'winter-2026-12-29', title: '🎒 寒假任務預告（1/21～2/10）', items: [
+  sections: [{ since: 'ceo-2026-12-30', title: '🎮 新徽章：霸總的晚餐約會', items: [
+    ['🥇', '玩遊戲拿徽章', '在「霸總的晚餐約會」收集結局拿到證書（銅 3 個、銀 6 個、金全部 10 個），打開徽章牆最上面的「🎮 徽章兌換」，輸入證書上的 4 碼驗證碼，就能拿到徽章和金幣（銅 20、銀 40、金 80）！'],
+    ['🔒', '只能用自己的', '驗證碼跟座號綁在一起，別人的證書不能用。亂猜錯 5 次會鎖 10 分鐘喔！']
+  ] }, { since: 'winter-2026-12-29', title: '🎒 寒假任務預告（1/21～2/10）', items: [
     ['🎒', '基本任務', '寒假期間拿到 10 天今日印章、錯題礁剩 10 題以下、國語和數學各再精熟 2 個單元。完成拿「寒假勇士」徽章＋50 金幣！'],
     ['🏆', '挑戰任務', '基本任務完成後，再做到三項裡的兩項：國語或數學一科全部精熟、素養島過關 5 回合、完成 3 個延伸冒險。完成拿「寒假英雄」徽章＋100 金幣！'],
     ['🧧', '過年好好玩', '不用每天做，累積天數就好。過年（2/5 起）不用做，但之前沒做完的，過年也可以補。1/14 起地圖上會出現任務看板，隨時看得到進度。'],
@@ -1975,7 +1985,7 @@ function renderMastery(){
   }).join('') || '<p>老師還沒開放單元喔。</p>';
 }
 /* ---------- 徽章牆 ---------- */
-const BADGE_GROUPS = [['好習慣', '每天都來練一點'], ['精熟', '真的把單元記住'], ['成長', '從錯誤裡學到東西'], ['挑戰', '挑戰更難的題目'], ['AI 素養', '發現 AI 題目的錯誤'], ['寒假', '寒假任務完成了'], ['老師頒發', '老師看見你的好表現']];
+const BADGE_GROUPS = [['好習慣', '每天都來練一點'], ['精熟', '真的把單元記住'], ['成長', '從錯誤裡學到東西'], ['挑戰', '挑戰更難的題目'], ['AI 素養', '發現 AI 題目的錯誤'], ['寒假', '寒假任務完成了'], ['課外挑戰', '在別的遊戲裡完成挑戰'], ['老師頒發', '老師看見你的好表現']];
 const TIERS = ['銅', '銀', '金', '鑽石', '彩虹', '傳說'];
 function badgeCard(b, got, extra){
   return `<div class="bcard${got ? ' got' : ''}" data-bid="${esc(b.id)}" role="button" tabindex="0"><span class="bi" aria-hidden="true">${b.icon}</span><b>${esc(b.name)}</b><small>${esc(b.desc)}</small>${extra || ''}${got ? '' : '<em>還沒拿到</em>'}</div>`;
@@ -2033,6 +2043,24 @@ function openBadge(card){
 }
 $('badgeWall').addEventListener('click', e => { const c = e.target.closest('.bcard'); if (c) openBadge(c); });
 $('badgeWall').addEventListener('keydown', e => { const c = e.target.closest('.bcard'); if (c && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); openBadge(c); } });
+/* 🎮 霸總的晚餐約會：輸入證書驗證碼兌換徽章（在伺服器比對） */
+$('bCeo').addEventListener('click', async () => {
+  const lv = (document.querySelector('input[name="ceoLv"]:checked') || {}).value, code = $('ceoCode').value.replace(/\s+/g, '').toUpperCase();
+  const msg = $('ceoMsg'); msg.className = 'small';
+  if (code.length !== 4){ msg.textContent = '驗證碼是 4 碼，請再檢查一次。'; return; }
+  $('bCeo').disabled = true;
+  try{
+    const r = await api('redeemCeo', cred, lv, code);
+    state.badges = r.badges; state.coins = r.coins; $('cCoins').textContent = r.coins;
+    $('ceoCode').value = '';
+    if (r.got.length){
+      msg.className = 'small ok';
+      msg.textContent = '🎉 恭喜！拿到「晚餐約會・' + r.got.map(g => g.name).join('、') + '」徽章，還有 ' + r.got.reduce((a, g) => a + g.coins, 0) + ' 金幣！';
+      renderBadges(); sparkle($('bMascot'));
+    } else msg.textContent = '你已經有這個徽章了喔！';
+  }catch(err){ msg.textContent = err.message; }
+  $('bCeo').disabled = false;
+});
 $('bBadges').addEventListener('click', () => {
   renderBadges(); badgeTab('wall'); $('bTabs').classList.toggle('hidden', !state.showLeaderboard); show('vBadges');
   // 打開徽章牆才檢查：達成的當場發給你，順便拿進度

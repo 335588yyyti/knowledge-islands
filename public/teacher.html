@@ -198,6 +198,12 @@ ol.hard{padding-left:20px;margin:0} ol.hard li{margin-bottom:8px;white-space:nor
           <div id="cbGot" class="small" style="margin-top:8px"></div>
         </div>
       </div>
+      <div class="panel" id="ceoPanel">
+        <h2>🎮 霸總徽章</h2>
+        <p class="muted small">學生玩「霸總的晚餐約會」收集結局（銅 3 個、銀 6 個、金全部 10 個），在徽章牆輸入證書上的 4 碼驗證碼兌換。驗證碼跟座號綁在一起，別人的不能用；錯 5 次鎖 10 分鐘；兌換金徽章會一併補發銅、銀。每個徽章送金幣（銅 20、銀 40、金 80，不算累積賺到）。學生用截圖補交時，可以在這裡按「發給」；按「收回」會扣回那個徽章的金幣（扣到 0 為止）。</p>
+        <p id="ceoSum" class="small"></p>
+        <div class="tbl"><table id="ceoTbl"></table></div>
+      </div>
       <div class="grid2">
         <div class="panel"><h2>需要加強的觀念</h2><p class="muted small">依題庫的「觀念」欄統計。座號是目前這個觀念還有錯題的學生，可以找時間個別指導。</p><div id="weakC"></div></div>
         <div class="panel"><h2>需要加強的單元</h2><div id="weak"></div></div>
@@ -650,7 +656,7 @@ async function loadClass(code){
   catch(e){ toast(e.message); }
 }
 
-function renderAll(){ setVersions(DASH.versions); renderOverview(); renderCoinSeats(); loadCB(); renderUnits(); renderExam(); renderClass(); renderNotice(); renderReportCount(); loadLinks();
+function renderAll(){ setVersions(DASH.versions); renderOverview(); renderCoinSeats(); loadCB(); loadCeo(); renderUnits(); renderExam(); renderClass(); renderNotice(); renderReportCount(); loadLinks();
   setVer('aVer', verOf(CUR, $('aSubj').value)); setVer('iVer', verOf(CUR, '數學')); }
 $('aSubj').addEventListener('change', () => { if (CUR) setVer('aVer', verOf(CUR, $('aSubj').value)); });
 $('iVerAuto').addEventListener('change', () => $('iVerWrap').classList.toggle('hidden', $('iVerAuto').checked));
@@ -1226,6 +1232,23 @@ async function loadMastery(){
   }catch(e){ toast(e.message); }
 }
 
+/* ---------- 🎮 霸總徽章 ---------- */
+const CEO_LV = [['bronze', '🥉 銅'], ['silver', '🥈 銀'], ['gold', '🥇 金']];
+async function loadCeo(){
+  let rows; try{ rows = await api('tCeo', PW, CUR.code); }catch(e){ return; }
+  const ss = rows.filter(r => !r.isTest), md = d => Number(d.slice(5, 7)) + '/' + Number(d.slice(8));
+  $('ceoSum').textContent = '已經拿到：' + CEO_LV.map(([l, t]) => t + ' ' + ss.filter(r => r[l]).length + ' 人').join('　');
+  $('ceoTbl').innerHTML = '<thead><tr><th>座號</th><th>暱稱</th>' + CEO_LV.map(([, t]) => `<th>${t}</th>`).join('') + '</tr></thead><tbody>'
+    + rows.map(r => `<tr${r.isTest ? ' class="muted"' : ''}><td>${r.seat}</td><td>${esc(r.nick)}${r.isTest ? '（測試）' : ''}</td>` + CEO_LV.map(([l]) => r[l]
+      ? `<td>✅ ${md(r[l])} <button class="btn2 sm" data-ceo="${r.seat}" data-lv="${l}" data-give="0">收回</button></td>`
+      : `<td><button class="btn2 sm" data-ceo="${r.seat}" data-lv="${l}" data-give="1">發給</button></td>`).join('') + '</tr>').join('') + '</tbody>';
+}
+$('ceoTbl').addEventListener('click', async e => {
+  const b = e.target.closest('[data-ceo]'); if (!b) return;
+  const give = b.dataset.give === '1', name = CEO_LV.find(x => x[0] === b.dataset.lv)[1];
+  if (!confirm((give ? '發給 ' : '收回 ') + b.dataset.ceo + ' 號「' + name + '」徽章？' + (give ? '（會送金幣）' : '（會扣回金幣）'))) return;
+  try{ await api('tCeoSet', PW, CUR.code, Number(b.dataset.ceo), b.dataset.lv, give); toast(give ? '已發給' : '已收回'); loadCeo(); }catch(err){ toast(err.message); }
+});
 /* ---------- 老師頒發的徽章 ---------- */
 const CB_ICONS = ['⭐','🌟','🏅','🎖️','💖','🤝','🙌','👏','🧹','📣','🎨','🎵','⚽','🌻','🦉','🐬','🚀','🍀','🔆','🧑‍🏫'];
 let CBS = [], cbSel = null;
