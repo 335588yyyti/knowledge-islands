@@ -815,8 +815,8 @@ function showRedeem(out){
 }
 
 /* 單元清單：依 版本 → 年級學期 → 科目 分組；預設只列這班的版本和「通用」 */
-function unitListHtml(cls, chosen, all, editable){
-  const units = DASH.units.filter(u => all || u.version === verOf(cls, u.subject) || u.version === '通用' || chosen.has(u.key));
+function unitListHtml(cls, chosen, all, editable, skip){
+  const units = DASH.units.filter(u => !(skip || []).includes(u.subject)).filter(u => all || u.version === verOf(cls, u.subject) || u.version === '通用' || chosen.has(u.key));
   const bySem = {};
   units.forEach(u => { const k = (u.version === '通用' ? '通用' : u.version + '版') + '・' + u.grade + '年級' + u.sem + '學期'; (bySem[k] = bySem[k] || {})[u.subject] = (bySem[k][u.subject] || []).concat(u); });
   const keys = Object.keys(bySem);
@@ -1052,7 +1052,7 @@ function renderUnits(){
 function renderExam(){
   const ex = CUR.exam || {};
   $('exName').value = ex.name || ''; $('exDate').value = ex.date || '';
-  $('examBox').innerHTML = unitListHtml(CUR, new Set(ex.units || []), $('showAllVer').checked);
+  $('examBox').innerHTML = unitListHtml(CUR, new Set(ex.units || []), $('showAllVer').checked, false, ['綜合活動']);  // 綜合活動不考
   countUnits();
 }
 function countUnits(){

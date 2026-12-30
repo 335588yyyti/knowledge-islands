@@ -806,8 +806,11 @@ function finishLevels(units, had) {
   });
 }
 
+/** 段考不考的科目：不會出現在段考衝刺島，也不算「考試範圍外」打折 */
+const NO_EXAM = ['綜合活動'];
+const examOk = key => !NO_EXAM.includes(String(key).split('｜')[2]);
 function exam(cls) {
-  const units = jsonp(cls.exam_units, []);
+  const units = jsonp(cls.exam_units, []).filter(examOk);
   if (!cls.exam_date || !units.length || cls.exam_date < today()) return null;
   const days = Math.round((Date.parse(cls.exam_date + 'T00:00:00Z') - Date.parse(today() + 'T00:00:00Z')) / 864e5);
   return { name: cls.exam_name || '段考', date: cls.exam_date, units, days };
@@ -1137,7 +1140,7 @@ API.submitRound = async (ctx, cred, island, responses, meta) => {
     gotOk[q.id] = ok;
     let w = fc.subjects.includes(q.subject) ? (q.passage ? FOCUS_LIT_RATE : FOCUS_RATE) : 1;
     if (boost) w = Math.max(w, FOCUS_RATE);
-    if ((ok || ok2) && exNow && !exUnits.has(q.unit_key)) { w *= fc.outside; outside++; }  // 考試範圍外：金幣打折
+    if ((ok || ok2) && exNow && !exUnits.has(q.unit_key) && !NO_EXAM.includes(q.subject)) { w *= fc.outside; outside++; }  // 考試範圍外：金幣打折
     if (ok2) { coinW += w * 0.5; retryOk++; }
     if (ok) {
       correct++;
@@ -1826,7 +1829,7 @@ API.tSaveClass = async (ctx, pw, code, data) => {
     if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) fail('考試日期格式不對。');
     c.exam_name = str(data.exam.name, 20);
     c.exam_date = d;
-    c.exam_units = JSON.stringify((data.exam.units || []).map(x => str(x, 200)).slice(0, 500));
+    c.exam_units = JSON.stringify((data.exam.units || []).map(x => str(x, 200)).filter(examOk).slice(0, 500));
   }
   if (data.notice !== undefined) c.notice = str(data.notice, 120);
   if (data.noticeUntil !== undefined) { const d = str(data.noticeUntil, 10); c.notice_until = /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : ''; }

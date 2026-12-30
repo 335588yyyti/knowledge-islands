@@ -1429,6 +1429,15 @@ try {
     const pw = 'new-pass-1';  // 前面的測試改過老師密碼
     const before = (await call('tDashboard', pw, 'DEMO')).ok.cls.units;
     await call('tSaveClass', pw, 'DEMO', { units: before.concat(keys) });
+    // 段考衝刺島不出綜合活動的題目（範圍裡勾了也會去掉）
+    const exBefore = (await call('tDashboard', pw, 'DEMO')).ok.cls.exam;
+    const exDay = new Date(Date.now() + 8 * 3600e3 + 5 * 864e5).toISOString().slice(0, 10);
+    await call('tSaveClass', pw, 'DEMO', { exam: { name: '測試段考', date: exDay, units: before.concat(keys) } });
+    const exNow = (await call('tDashboard', pw, 'DEMO')).ok.cls.exam;
+    assert.ok(exNow.units.length && !exNow.units.some(k => k.includes('｜綜合活動｜')), '考試範圍存檔時去掉綜合活動');
+    const xr = (await call('getRound', { code: 'DEMO', seat: 3, pin: '3333' }, '段考')).ok;
+    assert.ok(xr.length && !xr.some(q => q.subject === '綜合活動'), '段考衝刺島沒有綜合活動的題目');
+    await call('tSaveClass', pw, 'DEMO', { exam: exBefore || { name: '', date: '', units: [] } });
     assert.ok((await xx('xSetUnitDoc', '戶外教育行前須知', '戶外教育行前須知', '★ 最高原則：安全、尊重、負責\n壹、手機注意事項')).ok);
     const c3 = { code: 'DEMO', seat: 3, pin: '3333' };
     assert.match((await call('unitDoc', c3, units[0])).ok.body, /安全、尊重、負責/);
