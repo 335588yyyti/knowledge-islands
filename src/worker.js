@@ -2754,7 +2754,7 @@ API.leaderboard = async (ctx, cred) => {
 
 /* ---------- 🎮 重生晚餐約會：遊戲證書的驗證碼兌換徽章 ----------
  * 兩邊沒有連線：遊戲依座號和等級算出 4 碼驗證碼印在證書上，學生在徽章牆輸入，這裡用同一個公式比對（只在伺服器算，不傳給瀏覽器）。
- * 公式要跟遊戲完全一樣，不能改（明年換班級時，兩邊的 'CEO2-608' 要一起換）。錯 5 次鎖 10 分鐘。金徽章一併補發銅、銀。 */
+ * 公式要跟遊戲完全一樣，不能改（明年換班級時，兩邊的 'CEO2-608' 要一起換）。錯 5 次鎖 10 分鐘。高等級一併補發低等級（金補銅銀、銀補銅）。 */
 function ceoCode(seat, level){
   const s = 'CEO2-608|' + Number(seat) + '|' + level;   // level 是 'bronze'、'silver' 或 'gold'
   let h = 0x811c9dc5;
@@ -2796,7 +2796,8 @@ API.redeemCeo = async (ctx, cred, level, code) => {
     fail('驗證碼不對，請再檢查證書上的驗證碼和座號。');
   }
   if (s.ceo_fails) await ctx.run('UPDATE students SET ceo_fails = 0 WHERE class_code = ? AND seat = ?', cls.code, s.seat);
-  const levels = level === 'gold' ? CEO_LEVELS : [level];
+  // 高等級一併補發低等級：金 → 銅、銀、金；銀 → 銅、銀
+  const levels = CEO_LEVELS.slice(0, CEO_LEVELS.indexOf(level) + 1);
   const got = await ceoGrant(ctx, cls.code, s.seat, levels, true, '重生晚餐約會徽章獎勵');
   const st = await ctx.first('SELECT coins FROM students WHERE class_code = ? AND seat = ?', cls.code, s.seat);
   return { got: got.map(l => ({ level: l, id: 'ceo_' + l, name: CEO_NAME[l], coins: CEO_COINS[l] })), coins: st.coins,

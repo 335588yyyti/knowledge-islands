@@ -1086,6 +1086,11 @@ try {
     assert.match((await call('redeemCeo', c1, 'bronze', 'AAAA')).err, /驗證碼不對，請再檢查證書上的驗證碼和座號/);
     assert.match((await call('redeemCeo', c1, 'bronze', 'UXYS')).err, /驗證碼不對/, '別的座號（12 號）的驗證碼不能用');
     assert.match((await call('redeemCeo', c1, 'silver', 'TPHW')).err, /驗證碼不對/, '等級選錯也不行');
+    // 銀徽章一併補發銅（3 號）
+    const c3 = { code: 'DEMO', seat: 3, pin: '3333' }, c3coins = (await call('studentLogin', c3)).ok.coins;
+    const sv = (await call('redeemCeo', c3, 'silver', ceoCode(3, 'silver').toLowerCase())).ok;
+    assert.deepEqual(sv.got.map(x => x.level).sort(), ['bronze', 'silver'], '銀徽章一併補發銅');
+    assert.ok(!sv.badges.includes('ceo_gold')); assert.equal(sv.coins, c3coins + 60);
     const g = (await call('redeemCeo', c1, 'gold', ' nk 7t ')).ok;   // 不分大小寫、去掉空白
     assert.deepEqual(g.got.map(x => x.level).sort(), ['bronze', 'gold', 'silver'], '金徽章一併補發銅、銀');
     assert.ok(['ceo_bronze', 'ceo_silver', 'ceo_gold'].every(b => g.badges.includes(b)));
